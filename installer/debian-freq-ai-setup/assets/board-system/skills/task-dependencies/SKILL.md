@@ -21,6 +21,12 @@ An empty result covers explicitly linked blocked tasks only. It does not clear
 unlinked blockers. A failed or incomplete scan provides no healthy empty result.
 The read holds one project lock; its output is an observation, not a reservation.
 
+Analysis bounds actual reads (including rereads and required transaction validation)
+to 256 MiB, with separate entry, task, file-size and path-safety limits. Unread
+retained transaction images do not consume that byte budget. An exhausted analysis
+refuses before a metadata transaction starts; do not delete history or blindly
+raise limits to clear the error.
+
 Record links only for a concrete, understood dependency:
 
 ```text

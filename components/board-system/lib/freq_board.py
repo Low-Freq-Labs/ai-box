@@ -232,8 +232,8 @@ def validate_note(note, label):
         fail(f"{label} exceeds 8000 characters")
 
 
-def blocked_reason(path):
-    match = BLOCKED_RE.search(read_text(path))
+def blocked_reason(path, content=None):
+    match = BLOCKED_RE.search(read_text(path) if content is None else content)
     if not match:
         fail(f"blocked task has no reason: {path.name[:-3]}")
     try:

@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import stat
 from freq_board import STATUSES, AGENT_RE, blocked_reason
-from freq_board_transaction import identity, revision, journal_root, regular, aborted_before_prepare
+from freq_board_transaction import identity, revision, journal_root, regular, aborted_before_prepare, ReadBudgetExceeded
 
 
 def inspect(project):
@@ -36,9 +36,11 @@ def inspect(project):
                     if not name.endswith('.md') or not stat.S_ISREG(mode) or status == 'active' and Path(directory) == root:
                         raise ValueError('Invalid task path')
                     row['revision'] = revision(project, path)
-                    regular(path).decode('utf-8')
+                    content = regular(path).decode('utf-8')
                     if status == 'blocked':
-                        row['reason'] = blocked_reason(path)
+                        row['reason'] = blocked_reason(path, content)
+                except ReadBudgetExceeded:
+                    raise
                 except Exception as exc:
                     row['errors'].append(str(exc))
                 rows.append(row)
@@ -66,6 +68,8 @@ def inspect(project):
             elif not (folder / 'committed.json').exists():
                 try:
                     if aborted_before_prepare(folder): continue
+                except ReadBudgetExceeded:
+                    raise
                 except (OSError,ValueError) as exc:
                     errors.append({'path':str(folder.relative_to(project)),'error':str(exc)})
                 pending.append({'operation_id': folder.name,

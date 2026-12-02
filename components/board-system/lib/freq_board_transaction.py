@@ -7,6 +7,8 @@ the business operation. A missing terminal receipt is not permission to resend.
 import hashlib
 import json
 import os
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 import stat
 import sys
@@ -14,6 +16,28 @@ import uuid
 
 CONTEXT = {}
 MAX_BYTES = 2 * 1024 * 1024
+_READ_BUDGET = ContextVar('board_read_budget', default=None)
+
+
+class ReadBudgetExceeded(ValueError):
+    def __init__(self):
+        super().__init__('Analysis incomplete: byte scan bound exceeded')
+
+
+@contextmanager
+def bounded_reads(limit):
+    """Bound actual analysis reads, including callers holding imported aliases.
+
+    Leave the scope before starting a transaction: exhausting an analysis budget
+    must never interrupt publication or recovery of a prepared operation.
+    """
+    if type(limit) is not int or limit < 0:
+        raise ValueError('Invalid board read budget')
+    token = _READ_BUDGET.set({'remaining': limit})
+    try:
+        yield
+    finally:
+        _READ_BUDGET.reset(token)
 
 
 def digest(data):
@@ -26,8 +50,16 @@ def regular(path):
         info = os.fstat(fd)
         if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_BYTES:
             raise ValueError('Not a bounded regular board file')
+        budget = _READ_BUDGET.get()
+        if budget is not None and info.st_size > budget['remaining']:
+            raise ReadBudgetExceeded()
         data = b''
-        while chunk := os.read(fd, 65536):
+        while chunk := os.read(fd, min(65536, budget['remaining'] + 1)
+                               if budget is not None else 65536):
+            if budget is not None:
+                budget['remaining'] -= len(chunk)
+                if budget['remaining'] < 0:
+                    raise ReadBudgetExceeded()
             data += chunk
             if len(data) > MAX_BYTES:
                 raise ValueError('Board file exceeds bound')

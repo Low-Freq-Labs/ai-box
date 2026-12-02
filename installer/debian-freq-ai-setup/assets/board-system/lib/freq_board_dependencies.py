@@ -9,8 +9,8 @@ import freq_dependency_model as model
 BEGIN='<!-- FREQ_DEPENDENCIES_V1_BEGIN -->'
 END='<!-- FREQ_DEPENDENCIES_V1_END -->'
 MAX_METADATA=8192
-# Counts task paths plus retained transaction directories and before/after images.
-# Independent task/link/report limits remain unchanged.
+# Count every retained path, but charge only bytes actually read by analysis.
+# Historical transaction images are not an ever-growing analysis working set.
 MAX_SCAN_ENTRIES=100000
 MAX_SCAN_BYTES=256*1024*1024
 MAX_REPORT_BYTES=65536
@@ -66,7 +66,7 @@ def parse(content):
  meta=checked_metadata(decode_metadata(raw))
  return meta,content[:start]+content[end:]
 def bounded_preflight(project):
- entries=total=0
+ entries=0
  roots=[project/status for status in board.STATUSES]
  journal=tx.journal_root(project)
  if journal.exists():roots.append(journal)
@@ -83,8 +83,7 @@ def bounded_preflight(project):
      if depth>=2:raise ValueError('Analysis incomplete: directory depth')
      stack.append((Path(entry.path),depth+1))
     elif stat.S_ISREG(info.st_mode):
-     total+=info.st_size
-     if total>MAX_SCAN_BYTES:raise ValueError('Analysis incomplete: byte scan bound exceeded')
+     if info.st_size>tx.MAX_BYTES:raise ValueError('Analysis incomplete: file byte bound exceeded')
     else:raise ValueError('Analysis incomplete: nonregular entry')
 def output(value):
  raw=(json.dumps(value,ensure_ascii=False)+'\n').encode()
@@ -144,35 +143,36 @@ def run(args):
  fd=os.open(project,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
  try:
   fcntl.flock(fd,fcntl.LOCK_SH if options.action=='list' else fcntl.LOCK_EX)
-  tasks,index=observe(project)
-  if options.action=='list':
-   receipts=committed(project,tasks)
-   rows=[dict(task_id=row['task_id'],title=row['title'],revision=row['revision'],**model.candidate(project.name,row,index,receipts)) for row in tasks if row['status']=='blocked' and row.get('links')]
-   output({'complete':True,'candidates':rows});return
-  row=next((r for r in tasks if r['title']==options.title),None)
-  if row is None:raise ValueError('Exact task not found')
-  actor=board.current_agent()
-  assigned=[actor] if (project/'active'/actor).is_dir() and not (project/'active'/actor).is_symlink() else []
-  if not model.may_edit(row['status'],actor,row['owner'],assigned,options.expected_revision,row['revision']):raise ValueError('Authority or revision conflict')
-  operation=options.operation_id if options.operation_id is not None else str(uuid.uuid4())
-  if (tx.journal_root(project)/operation).exists():raise ValueError('Existing operation: inspect receipt; no automatic replay')
-  if options.action=='set':
-   if not options.links or len(options.links.encode())>MAX_METADATA:raise ValueError('Bounded links JSON required')
-   metadata=checked_metadata(dict(schema=1,kind=options.kind,links=decode_metadata(options.links),review=None))
-   row['links']=metadata['links']
-   model.validate(project.name,tasks)
-   if any(link['task_id'] not in index for link in row['links']):raise ValueError('New link target must currently exist')
-  else:
-   if row['status']!='blocked' or not row.get('metadata') or not row.get('links'):raise ValueError('Review requires linked blocked task')
-   fingerprint=model.fingerprint(project.name,row,index)
-   if fingerprint is None or fingerprint!=options.fingerprint:raise ValueError('Prerequisite fingerprint changed or unknown')
-   metadata=row['metadata']
-   metadata['review']={'operation_id':operation,'fingerprint':fingerprint,'disposition':options.disposition,'reviewer':actor}
-   checked_metadata(metadata)
-  content=tx.regular(project/row['path']).decode()
-  _,body=parse(content)
-  body=board.append_history(body,board.history_entry(actor,'DEPENDENCY_'+options.action.upper(),options.disposition if options.action=='review' else options.kind))
-  content=body.rstrip()+'\n'+BEGIN+'\n'+encoded(metadata)+'\n'+END+'\n'
+  with tx.bounded_reads(MAX_SCAN_BYTES):
+   tasks,index=observe(project)
+   if options.action=='list':
+    receipts=committed(project,tasks)
+    rows=[dict(task_id=row['task_id'],title=row['title'],revision=row['revision'],**model.candidate(project.name,row,index,receipts)) for row in tasks if row['status']=='blocked' and row.get('links')]
+    output({'complete':True,'candidates':rows});return
+   row=next((r for r in tasks if r['title']==options.title),None)
+   if row is None:raise ValueError('Exact task not found')
+   actor=board.current_agent()
+   assigned=[actor] if (project/'active'/actor).is_dir() and not (project/'active'/actor).is_symlink() else []
+   if not model.may_edit(row['status'],actor,row['owner'],assigned,options.expected_revision,row['revision']):raise ValueError('Authority or revision conflict')
+   operation=options.operation_id if options.operation_id is not None else str(uuid.uuid4())
+   if (tx.journal_root(project)/operation).exists():raise ValueError('Existing operation: inspect receipt; no automatic replay')
+   if options.action=='set':
+    if not options.links or len(options.links.encode())>MAX_METADATA:raise ValueError('Bounded links JSON required')
+    metadata=checked_metadata(dict(schema=1,kind=options.kind,links=decode_metadata(options.links),review=None))
+    row['links']=metadata['links']
+    model.validate(project.name,tasks)
+    if any(link['task_id'] not in index for link in row['links']):raise ValueError('New link target must currently exist')
+   else:
+    if row['status']!='blocked' or not row.get('metadata') or not row.get('links'):raise ValueError('Review requires linked blocked task')
+    fingerprint=model.fingerprint(project.name,row,index)
+    if fingerprint is None or fingerprint!=options.fingerprint:raise ValueError('Prerequisite fingerprint changed or unknown')
+    metadata=row['metadata']
+    metadata['review']={'operation_id':operation,'fingerprint':fingerprint,'disposition':options.disposition,'reviewer':actor}
+    checked_metadata(metadata)
+   content=tx.regular(project/row['path']).decode()
+   _,body=parse(content)
+   body=board.append_history(body,board.history_entry(actor,'DEPENDENCY_'+options.action.upper(),options.disposition if options.action=='review' else options.kind))
+   content=body.rstrip()+'\n'+BEGIN+'\n'+encoded(metadata)+'\n'+END+'\n'
   tx.CONTEXT.clear();tx.CONTEXT.update(expected_revision=options.expected_revision,operation_id=operation)
   result=tx.transition(project,{'path':project/row['path'],'status':row['status'],'owner':row['owner']},row['status'],content,owner=row['owner'])
   output({'operation_id':result['operation_id'],'task_id':row['task_id'],'status':row['status'],'revision':tx.revision(project,result['path'])})

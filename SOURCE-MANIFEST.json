@@ -1,14 +1,14 @@
 {
-  "snapshot": "ai-box-sync-20261127-r1",
+  "snapshot": "ai-box-sync-20261202-r1",
   "scope": "Maintained AI-Box infrastructure and portable installer only. Runtime credentials, site-specific grants, live board/messages/session data, private homes and project applications excluded.",
   "original_bundle_sha256": "7a3a6b4a360ab5e677b35135fe53056d6fd3701422db3e1d4debac75914c4142",
   "initial_public_commit": "41927c96f5c064de61cba095c312ced1f2dd69de",
-  "previous_source_commit": "f865a4ca5b2d6c42c4c93a8fe9e1a6c9ce74d3f5",
+  "previous_source_commit": "253e07fae6a0e30366794bb98204422abef6a9fd",
   "files": [
     {
       "path": "README.md",
-      "sha256": "c8a424a41ee0d29e3503e5970a315122987e05cf507a78d5e406ff0d10e99fad",
-      "bytes": 2589
+      "sha256": "c32f4f77ff5d48ca671e3c202db7eb95e37d407de033d8792788d38f230e1912",
+      "bytes": 2732
     },
     {
       "path": "components/board-behavior/AGENTS.board.md",
@@ -112,8 +112,8 @@
     },
     {
       "path": "components/board-system/lib/freq_board.py",
-      "sha256": "d37a2e493256d6ffa7d8fa02ebc66f36ab68c05e818eea3bd28a2da38ddd37a4",
-      "bytes": 12141
+      "sha256": "138592c7655bf8bbea62f2ef9c6e035ed4d11cd65f09ef0e9aa3cbbeb4946910",
+      "bytes": 12187
     },
     {
       "path": "components/board-system/lib/freq_board_alert.py",
@@ -122,13 +122,13 @@
     },
     {
       "path": "components/board-system/lib/freq_board_dependencies.py",
-      "sha256": "32c5863e92917b0494706fc96b92634ec8635874eb0f86424a76198b4f5ea5e6",
-      "bytes": 9876
+      "sha256": "5984c459431d3756c48807f74594b9c871e57c68fde8d3556ceae34a72999341",
+      "bytes": 9937
     },
     {
       "path": "components/board-system/lib/freq_board_inspect.py",
-      "sha256": "32fb411060fc7e384b9489adf2e3821d9574458f755acee3547067bfbac429d1",
-      "bytes": 4043
+      "sha256": "2a6ae6728619b9a4f04d01b725edc570745ddf5372668d7e072d0bec7d60d54c",
+      "bytes": 4220
     },
     {
       "path": "components/board-system/lib/freq_board_pause.py",
@@ -137,8 +137,8 @@
     },
     {
       "path": "components/board-system/lib/freq_board_transaction.py",
-      "sha256": "fa9495cb16568fb2d6b079e54bd083b3bc248f78a3aa19bbd72744e68f7533f1",
-      "bytes": 12299
+      "sha256": "66c2806243c54357f478a1c1c9fc3fc59a681bf66d62b35fe7a1a31c4388b4ed",
+      "bytes": 13493
     },
     {
       "path": "components/board-system/lib/freq_board_update.py",
@@ -252,8 +252,8 @@
     },
     {
       "path": "components/board-system/skills/task-dependencies/SKILL.md",
-      "sha256": "b950e80e3814ba9df328788df56b7455073bdb6d53f63783d808bb3c7969c51b",
-      "bytes": 3282
+      "sha256": "d24229e9825e691992692ae430b0a1e9994585f025eb2a285354cda1e1013529",
+      "bytes": 3643
     },
     {
       "path": "components/board-system/skills/task-dependencies/agents/openai.yaml",
@@ -339,6 +339,11 @@
       "path": "components/board-system/tests/test_board_alert_watch.py",
       "sha256": "1b01a2aa1453259b43b158a600d415a9f3997581c13b0fb7aff8711a1e6a468e",
       "bytes": 8857
+    },
+    {
+      "path": "components/board-system/tests/test_dependency_scan.py",
+      "sha256": "c9009b112683a190c1290ac473fe3782bae4af0136f7c289fa60230ceb7a0936",
+      "bytes": 8885
     },
     {
       "path": "components/board-system/tests/test_notification_lock.py",
@@ -616,6 +621,11 @@
       "bytes": 6815
     },
     {
+      "path": "docs/BOARD-DEPENDENCY-BOUNDS.md",
+      "sha256": "0447d577f471cb98730628e2fd2f4a333dd71af57be23b866410c53c2f40a209",
+      "bytes": 1693
+    },
+    {
       "path": "docs/SOURCE-MAINTENANCE.md",
       "sha256": "061d192c9e1625d286c8542985804d83c769a84e28851c990af6e303e08f13e8",
       "bytes": 3254
@@ -817,8 +827,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/board-system/lib/freq_board.py",
-      "sha256": "d37a2e493256d6ffa7d8fa02ebc66f36ab68c05e818eea3bd28a2da38ddd37a4",
-      "bytes": 12141
+      "sha256": "138592c7655bf8bbea62f2ef9c6e035ed4d11cd65f09ef0e9aa3cbbeb4946910",
+      "bytes": 12187
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/board-system/lib/freq_board_alert.py",
@@ -827,13 +837,13 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/board-system/lib/freq_board_dependencies.py",
-      "sha256": "32c5863e92917b0494706fc96b92634ec8635874eb0f86424a76198b4f5ea5e6",
-      "bytes": 9876
+      "sha256": "5984c459431d3756c48807f74594b9c871e57c68fde8d3556ceae34a72999341",
+      "bytes": 9937
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/board-system/lib/freq_board_inspect.py",
-      "sha256": "32fb411060fc7e384b9489adf2e3821d9574458f755acee3547067bfbac429d1",
-      "bytes": 4043
+      "sha256": "2a6ae6728619b9a4f04d01b725edc570745ddf5372668d7e072d0bec7d60d54c",
+      "bytes": 4220
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/board-system/lib/freq_board_pause.py",
@@ -842,8 +852,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/board-system/lib/freq_board_transaction.py",
-      "sha256": "fa9495cb16568fb2d6b079e54bd083b3bc248f78a3aa19bbd72744e68f7533f1",
-      "bytes": 12299
+      "sha256": "66c2806243c54357f478a1c1c9fc3fc59a681bf66d62b35fe7a1a31c4388b4ed",
+      "bytes": 13493
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/board-system/lib/freq_board_update.py",
@@ -957,8 +967,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/board-system/skills/task-dependencies/SKILL.md",
-      "sha256": "b950e80e3814ba9df328788df56b7455073bdb6d53f63783d808bb3c7969c51b",
-      "bytes": 3282
+      "sha256": "d24229e9825e691992692ae430b0a1e9994585f025eb2a285354cda1e1013529",
+      "bytes": 3643
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/board-system/skills/task-dependencies/agents/openai.yaml",
@@ -1044,6 +1054,11 @@
       "path": "installer/debian-freq-ai-setup/assets/board-system/tests/test_board_alert_watch.py",
       "sha256": "1b01a2aa1453259b43b158a600d415a9f3997581c13b0fb7aff8711a1e6a468e",
       "bytes": 8857
+    },
+    {
+      "path": "installer/debian-freq-ai-setup/assets/board-system/tests/test_dependency_scan.py",
+      "sha256": "c9009b112683a190c1290ac473fe3782bae4af0136f7c289fa60230ceb7a0936",
+      "bytes": 8885
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/board-system/tests/test_notification_lock.py",

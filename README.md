@@ -15,6 +15,8 @@ This maintained public source repository contains the maintained infrastructure 
 
 `SOURCE-MANIFEST.json` records the exact maintained source bytes. [Source maintenance](docs/SOURCE-MAINTENANCE.md) describes synchronization and release checks. Existing component documentation describes the interfaces in more detail.
 
+[Dependency analysis bounds](docs/BOARD-DEPENDENCY-BOUNDS.md) explain how working reads remain bounded as retained transaction history grows.
+
 ## Current status
 
 The `installer/` directory contains the existing self-contained Debian13 amd64 installer source, updated to include the maintained administration, board, communications, prerequisite-check and scheduling tooling. See [the installation guide](installer/PORTABLE-INSTALL.md) and the release qualification report. Installer components are checked in isolated filesystem/process/network namespaces; a full fresh-machine installation and reboot have not yet been qualified. Runtime credentials and site-specific grants must be configured by the operator.
