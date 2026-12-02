@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "semgrep_version": "1.186.0",
+  "semgrep_version": "1.187.0",
   "scope": "Locally qualified dependency packaging; vendor scanner code is unchanged. This is not upstream support or an advisory suppression.",
   "requirements": {
     "mcp": {
@@ -26,6 +26,10 @@
     "opentelemetry-instrumentation-threading": {
       "upstream": "opentelemetry-instrumentation-threading~=0.58b0",
       "selected": "0.66b2"
+    },
+    "wcmatch": {
+      "upstream": "wcmatch~=8.3",
+      "selected": "11.2"
     }
   }
 }

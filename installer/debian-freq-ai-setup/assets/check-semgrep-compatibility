@@ -6,9 +6,46 @@ import json
 import logging
 import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import threading
 from unittest.mock import patch
+
+
+def path_filter_check():
+    with tempfile.TemporaryDirectory(prefix='freq-semgrep-paths-') as directory:
+        work = Path(directory)
+        (work / 'rule.yml').write_text('rules:\n- id: fixture\n  languages: [python]\n'
+                                     '  message: fixture\n  severity: WARNING\n  pattern: eval(...)\n')
+        for name in ('src/allowed.py', 'src/deep/allowed.py', 'ignored/excluded.py',
+                     'src/skip.py', 'src/data.txt'):
+            target = work / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text('eval("1+1")\n')
+        result = subprocess.run(
+            [str(Path(sys.executable).parent / 'semgrep'), 'scan', '--config', str(work / 'rule.yml'),
+             '--json', '--metrics=off', '--disable-version-check', '--no-git-ignore',
+             '--include', '**/*.py', '--exclude', '**/ignored/**',
+             '--exclude', '**/skip.py', str(work)],
+            cwd=work, capture_output=True, text=True, timeout=60)
+        if result.returncode:
+            raise RuntimeError('Semgrep path fixture failed:\n' + result.stdout + result.stderr)
+        report = json.loads(result.stdout)
+        found = set()
+        for finding in report['results']:
+            target = Path(finding['path'])
+            if not target.is_absolute():
+                target = work / target
+            found.add(str(target.relative_to(work)))
+        assert found == {'src/allowed.py', 'src/deep/allowed.py'}, found
+        assert not report['errors'], report['errors']
+    # The fixed dependency must reject the advisory's multi-star input promptly.
+    subprocess.run([sys.executable, '-c',
+                    'from wcmatch import fnmatch,glob; n="_"*255; p="*_*_*_*_*.csv";'
+                    'assert not fnmatch.fnmatch(n,p); assert not glob.globmatch(n,p)'],
+                   capture_output=True, text=True, timeout=2, check=True)
+    print('PASS Semgrep recursive include/exclude path selection and bounded multi-star rejection')
 
 
 def mcp_check():
@@ -117,5 +154,6 @@ if __name__ == '__main__':
         os.environ['SEMGREP_SEND_METRICS'] = 'off'
         os.environ['SEMGREP_ENABLE_VERSION_CHECK'] = '0'
         os.environ['SEMGREP_MCP_DISABLE_TRACING'] = 'true'
+        path_filter_check()
         mcp_check()
         telemetry_check()
