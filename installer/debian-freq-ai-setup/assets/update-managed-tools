@@ -133,8 +133,26 @@ def plan():
     for name, current in result['webqa']['dependencies'].items():
         result['webqa']['dependencies'][name] = npm_candidate(name, current)
     policy = json.loads((HELPERS / 'semgrep-compat-policy.json').read_text())
-    result['python_compat'] = policy if result['python']['semgrep'] == 'semgrep==' + policy['semgrep_version'] else None
+    current_semgrep = next(s.strip().split('==')[1] for s in
+                           (manifests / 'python/semgrep.in').read_text().splitlines()
+                           if s.strip() and not s.lstrip().startswith('#'))
+    selected, held = qualified_semgrep(result['python']['semgrep'], current_semgrep, policy)
+    result['python']['semgrep'] = selected
+    result['held'].extend(held)
+    result['python_compat'] = policy
     return result
+
+
+def qualified_semgrep(selected, current, policy):
+    """Never discard an exact local dependency policy for an unqualified release."""
+    qualified = policy['semgrep_version']
+    if version(current) > version(qualified):
+        raise RuntimeError('Semgrep policy is older than the installed release; qualify current metadata first')
+    if version(selected.split('==')[1]) < version(qualified):
+        raise RuntimeError('qualified Semgrep release is absent from the update selection')
+    expected = 'semgrep==' + qualified
+    held = [] if selected == expected else [selected + ': needs local dependency/security qualification; retaining ' + expected]
+    return expected, held
 
 
 def require_current_runtimes(p):

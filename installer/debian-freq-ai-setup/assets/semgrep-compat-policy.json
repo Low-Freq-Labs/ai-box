@@ -1,31 +1,11 @@
 {
   "schema": 1,
-  "semgrep_version": "1.187.0",
+  "semgrep_version": "1.188.0",
   "scope": "Locally qualified dependency packaging; vendor scanner code is unchanged. This is not upstream support or an advisory suppression.",
   "requirements": {
     "mcp": {
       "upstream": "mcp==1.29.0",
       "selected": "1.30.0"
-    },
-    "opentelemetry-api": {
-      "upstream": "opentelemetry-api~=1.37.0",
-      "selected": "1.45.2"
-    },
-    "opentelemetry-sdk": {
-      "upstream": "opentelemetry-sdk~=1.37.0",
-      "selected": "1.45.2"
-    },
-    "opentelemetry-exporter-otlp-proto-http": {
-      "upstream": "opentelemetry-exporter-otlp-proto-http~=1.37.0",
-      "selected": "1.45.2"
-    },
-    "opentelemetry-instrumentation-requests": {
-      "upstream": "opentelemetry-instrumentation-requests~=0.58b0",
-      "selected": "0.66b2"
-    },
-    "opentelemetry-instrumentation-threading": {
-      "upstream": "opentelemetry-instrumentation-threading~=0.58b0",
-      "selected": "0.66b2"
     },
     "wcmatch": {
       "upstream": "wcmatch~=8.3",

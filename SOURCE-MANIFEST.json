@@ -1,9 +1,9 @@
 {
-  "snapshot": "ai-box-sync-20261202-r2",
+  "snapshot": "ai-box-sync-20261203-r1",
   "scope": "Maintained AI-Box infrastructure and portable installer only. Runtime credentials, site-specific grants, live board/messages/session data, private homes and project applications excluded.",
   "original_bundle_sha256": "7a3a6b4a360ab5e677b35135fe53056d6fd3701422db3e1d4debac75914c4142",
   "initial_public_commit": "41927c96f5c064de61cba095c312ced1f2dd69de",
-  "previous_source_commit": "8ebd46cba2e5511188bcb0c68536c0d11ab9fb19",
+  "previous_source_commit": "4560dc43a163bcd6498b4ff05badfd3cd68c4d9e",
   "files": [
     {
       "path": "README.md",
@@ -627,8 +627,8 @@
     },
     {
       "path": "docs/SOURCE-MAINTENANCE.md",
-      "sha256": "f076f460b4951733750ea14b2140888680e27b51d1b726def95fda07e0cffb3e",
-      "bytes": 4202
+      "sha256": "ea71fbfa18a2aaf9425fe71653438b84a4d335742994b5d0ec2c6bf80904ef2f",
+      "bytes": 4582
     },
     {
       "path": "docs/installed-templates/agent-crontab.md",
@@ -1727,23 +1727,23 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/packages/python/semgrep-compat-policy.json",
-      "sha256": "b244c5b895a4a38675fbea3960ced9e90c6f2f4e2b6bf64d760d03ccbee24de4",
-      "bytes": 1050
+      "sha256": "fe4441ebd2c05ccf8a0dbc821ca6969c5c271d8271a9a4243673c4f32cb72668",
+      "bytes": 382
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/packages/python/semgrep-overrides.txt",
-      "sha256": "f24eb08e58a39c3c23c0be2b67ecfe7ce5d3fd5805b2693f293cc34eced726cd",
-      "bytes": 220
+      "sha256": "5d85520b407c9a1b9267c5f99fe6d169438c99bb78b32acea13ded0e55d77c50",
+      "bytes": 26
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/packages/python/semgrep.in",
-      "sha256": "a754448460ef63c8171a5f24754b29e69ae2a04c307f2bc2763a72aa388fddc7",
+      "sha256": "a07efdbba0d3394cf79c2666b4fe3da34e61c70213c07182890b47689a35783f",
       "bytes": 17
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/packages/python/semgrep.txt",
-      "sha256": "a7d70aa07c6d81cb1e76ef15a12fa973299957c79b25248331c75181d504b19f",
-      "bytes": 81383
+      "sha256": "1686c27ba488f8f4213eb1efba70078b13fc5adfbc1980dd0a5827dd393b9275",
+      "bytes": 76389
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/packages/webqa/package-lock.json",
@@ -1827,8 +1827,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/semgrep-compat-policy.json",
-      "sha256": "b244c5b895a4a38675fbea3960ced9e90c6f2f4e2b6bf64d760d03ccbee24de4",
-      "bytes": 1050
+      "sha256": "fe4441ebd2c05ccf8a0dbc821ca6969c5c271d8271a9a4243673c4f32cb72668",
+      "bytes": 382
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/setup-board",
@@ -1897,8 +1897,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/update-managed-tools",
-      "sha256": "de60bb80ff15a2c8f42fd497a6f1707bfb88222dd2431aa8627d3122e9bd44f3",
-      "bytes": 20543
+      "sha256": "b70d43ed3427f8b38ac996722d8496b11ddc058ae06807e3a4137819f4b2b8c9",
+      "bytes": 21536
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/update-shared-git",
@@ -2107,8 +2107,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/tests/test_update_managed_tools.py",
-      "sha256": "445097648f632def77d98e76ce845e96fb0f157b0211cfa604c19cb3d664ac0d",
-      "bytes": 2446
+      "sha256": "3d99c97fce58841ffaa5d18929b5c7c5be329430ff0e5f9d7eaf76c908772012",
+      "bytes": 3337
     },
     {
       "path": "installer/debian-freq-ai-setup/tests/test_update_ssh_key.py",

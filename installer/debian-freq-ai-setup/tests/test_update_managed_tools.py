@@ -47,5 +47,23 @@ class WheelReleaseTests(unittest.TestCase):
             module.release_asset([asset], 'tool-aarch64.tar.gz', 'tool')
 
 
+class SemgrepPolicySelectionTests(unittest.TestCase):
+    policy = {'semgrep_version': '1.188.0'}
+
+    def test_new_release_keeps_qualified_security_policy(self):
+        selected, held = module.qualified_semgrep('semgrep==1.189.0', '1.188.0', self.policy)
+        self.assertEqual(selected, 'semgrep==1.188.0')
+        self.assertTrue(held)
+
+    def test_qualified_upgrade_is_selected(self):
+        self.assertEqual(module.qualified_semgrep('semgrep==1.188.0', '1.187.0', self.policy),
+                         ('semgrep==1.188.0', []))
+
+    def test_stale_policy_and_missing_qualified_release_are_refused(self):
+        for selected, current in [('semgrep==1.189.0', '1.189.0'), ('semgrep==1.187.0', '1.187.0')]:
+            with self.subTest(selected=selected, current=current), self.assertRaises(RuntimeError):
+                module.qualified_semgrep(selected, current, self.policy)
+
+
 if __name__ == '__main__':
     unittest.main()
