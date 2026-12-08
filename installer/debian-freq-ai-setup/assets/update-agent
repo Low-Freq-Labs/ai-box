@@ -52,8 +52,9 @@ def runtime_files(home, operator_home, master_name, agent, old, new, uid, gid):
     add(target/new_name,instructions,uid,gid,0o644)
     master=pwd.getpwnam(master_name)
     add(operator_home/'agents'/agent/new_name,instructions,master.pw_uid,master.pw_gid,0o644)
-    for action in ('start','connect','stop'):
+    for action in ('start','connect','stop','login'):
         path=operator_home/'agents'/agent/f'{agent}-{action}'
+        if action == 'login' and not path.exists() and not path.is_symlink(): continue  # Legacy agents may predate this command.
         data,info=read_owned(path,master.pw_uid)
         text=replace_one(data.decode(),r"^readonly runtime='(?:codex|claude)'$",f"readonly runtime='{new}'")
         files.append((path,data,text.encode(),info))

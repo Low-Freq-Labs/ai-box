@@ -75,7 +75,8 @@ readonly master_public_key
     && -f $assets/agent-groups && -f $assets/manage-agent-groups && -f $assets/discord-connector/freq_groups.py \
     && -f $assets/shared-git \
     && -f $assets/wrap-up-state && -f $assets/wrap-up/SKILL.md \
-    && -f $assets/agent-startup-notify && -f $assets/agent-startup-message.md \
+    && -f $assets/agent-startup-notify && -f $assets/agent-device-login \
+    && -f $assets/agent-autostart && -f $assets/freq-agent@.service && -f $assets/agent-startup-message.md \
     && -f $assets/wrap-up/agents/openai.yaml \
     && -f $assets/update-managed-tools && -f $assets/retire-agent-data \
     && -f $assets/container-worker && -f $assets/container-client \
@@ -350,6 +351,9 @@ install -o root -g root -m 0644 "$assets/semgrep-compat-policy.json" /usr/local/
 install -o "$master" -g "$master_group" -m 0644 "$assets/cmd-list" "$master_home/cmd-list"
 install -o root -g root -m 0644 "$assets/agent-lifecycle.template" /usr/local/share/freq-ai-setup/agent-lifecycle.template
 install -o root -g root -m 0755 "$assets/agent-startup-notify" /usr/local/libexec/freq-ai-setup/agent-startup-notify
+install -o root -g root -m 0755 "$assets/agent-device-login" /usr/local/libexec/freq-ai-setup/agent-device-login
+install -o root -g root -m 0755 "$assets/agent-autostart" /usr/local/libexec/freq-ai-setup/agent-autostart
+install -o root -g root -m 0644 "$assets/freq-agent@.service" /etc/systemd/system/freq-agent@.service
 install -o root -g root -m 0644 "$assets/agent-startup-message.md" /usr/local/share/freq-ai-setup/agent-startup-message.md
 install -o root -g root -m 0755 "$assets/claude-statusline" \
     /usr/local/share/freq-ai-setup/claude-statusline

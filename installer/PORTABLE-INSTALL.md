@@ -244,3 +244,5 @@ python3 installer/build-installer.py /absolute/path/outside-the-source/freq-ai-s
 ```
 
 The builder refuses to overwrite an existing output and emits a sibling `.sha256` file. The embedded source manifest is checked before the bootstrap runs. `bash freq-ai-setup --help` works without Root; actual installation still requires Root on Debian13 amd64 with systemd. Use a clean target, preserve its recovery backup, and check the release qualification report before installation.
+
+Agent device login and permanent boot startup are described in [Agent startup](../docs/AGENT-STARTUP.md). New agents receive a `<agent>-login` command and an enabled per-agent systemd boot instance. Login credentials remain per-user and are never distributed in the installer.

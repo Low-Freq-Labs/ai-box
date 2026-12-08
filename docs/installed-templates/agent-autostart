@@ -1,0 +1,16 @@
+#!/bin/bash
+# Boot only: preserve running sessions; execute operator launchers as the operator.
+set -euo pipefail
+[[ $EUID == 0 && $# == 1 && $1 =~ ^[a-z][a-z0-9-]{0,31}$ ]] || exit 2
+agent=$1
+for config in /etc/freq-ai-setup/site.conf /etc/freq-ai-setup/coms.conf "/etc/freq-ai-setup/agents.d/$agent.conf"; do
+    [[ -f $config && ! -L $config && $(stat -Lc '%U:%G:%a' "$config") == root:root:644 ]] || { echo 'Unsafe boot configuration.' >&2; exit 2; }
+done
+source /etc/freq-ai-setup/site.conf
+source /etc/freq-ai-setup/coms.conf
+socket="${FREQ_COMS_TMUX_DIR:-/run/freq-agents/tmux}/agent-$agent"
+if sudo -H -u "$agent" -- tmux -S "$socket" list-sessions >/dev/null 2>&1; then
+    printf '%s already has a tmux session; preserved.\n' "$agent"
+    exit 0
+fi
+exec sudo -H -u "$FREQ_MASTER_USER" -- "$FREQ_MASTER_HOME/agents/$agent/$agent-start"

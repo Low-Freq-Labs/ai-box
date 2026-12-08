@@ -1,0 +1,16 @@
+[Unit]
+Description=Start FREQ agent %i at boot
+Wants=network-online.target freq-discord.service
+After=network-online.target freq-discord.service
+ConditionPathExists=/etc/freq-ai-setup/agents.d/%i.conf
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/freq-ai-setup/agent-autostart %i
+RemainAfterExit=yes
+TimeoutStartSec=90
+# The detached tmux server must survive the launcher exiting.
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target

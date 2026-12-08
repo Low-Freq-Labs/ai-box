@@ -240,5 +240,10 @@ commands=[h.get("command") for group in p.get("hooks",{}).get("Stop",[]) for h i
 assert any(c in commands for c in ["/usr/local/bin/board-stop-hook", "/usr/local/libexec/freq-ai-setup/codex-hooks/board-stop-hook"])
 '
 
+expect 'device login helper metadata' test "$(stat -c '%U:%G:%a' /usr/local/libexec/freq-ai-setup/agent-device-login)" = root:root:755
+expect 'boot helper metadata' test "$(stat -c '%U:%G:%a' /usr/local/libexec/freq-ai-setup/agent-autostart)" = root:root:755
+expect 'boot unit metadata' test "$(stat -c '%U:%G:%a' /etc/systemd/system/freq-agent@.service)" = root:root:644
+expect 'login and boot helper syntax' bash -n /usr/local/libexec/freq-ai-setup/agent-device-login /usr/local/libexec/freq-ai-setup/agent-autostart
+
 if (( failures )); then printf 'FREQ_AI_SETUP_BASE_ACCEPTANCE_FAIL failures=%s\n' "$failures" >&2; exit 1; fi
 printf 'FREQ_AI_SETUP_BASE_ACCEPTANCE_PASS agents_created=0\n'

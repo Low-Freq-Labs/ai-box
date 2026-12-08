@@ -83,8 +83,9 @@ validate_agent() {
     assert_directory "$master_home/agents/$agent" "$master_user:$master_group:755"
     assert_directory "/home/freq-agents/staging/$agent" "$agent:freq-agents:2750"
     assert_directory "$coms_root/$agent" "$agent:freq-agents:2750"
-    for action in start connect stop; do
+    for action in start connect stop login; do
         local command_path="$master_home/agents/$agent/$agent-$action"
+        [[ $action != login || -e $command_path || -L $command_path ]] || continue
         [[ -f $command_path && ! -L $command_path ]] || fail "unsafe lifecycle command: $command_path"
         [[ $(stat -Lc '%U:%G:%a' "$command_path") == "$master_user:$master_user:755" ]] \
             || fail "unsafe lifecycle command ownership: $command_path"
@@ -98,7 +99,7 @@ show_targets() {
     printf 'TARGET coms=%s/%s\n' "$coms_root" "$agent"
     printf 'TARGET registry=%s/agents.d/%s.conf\n' "$config_root" "$agent"
     printf 'TARGET identity=%s/identities/%s.conf\n' "$config_root" "$agent"
-    printf 'TARGET launchers=/home/%s/agents/%s/%s-{start,connect,stop}\n' \
+    printf 'TARGET launchers=/home/%s/agents/%s/%s-{start,connect,stop,login}\n' \
         "$master_user" "$agent" "$agent"
     if [[ -S $socket && ! -L $socket ]]; then
         printf 'TARGET live_socket=%s owner=%s\n' "$socket" "$(stat -Lc '%U:%G:%a' "$socket")"
@@ -178,6 +179,7 @@ delete_one() {
     validate_agent "$agent"
     /usr/local/libexec/freq-ai-setup/retire-agent-data --check "$agent"
     systemctl disable --now "freq-board-alert@$agent.timer" >/dev/null 2>&1 || true
+    systemctl disable "freq-agent@$agent.service" >/dev/null 2>&1 || true
     systemctl stop "freq-board-alert@$agent.service" >/dev/null 2>&1 || true
     remove_peer_access "$agent"
     stop_agent "$agent"

@@ -187,9 +187,9 @@ dry_run() {
     getent passwd "$name" >/dev/null && fail "account already exists: $name"
     printf 'DRY_RUN agent=%s runtime=%s color=%s rgb=%s ansi=%s hex=%s\n' \
         "$name" "$runtime" "$colour" "$rgb" "$ansi" "$hex"
-    printf 'DRY_RUN scripts=/home/%s/agents/%s/%s-{start,connect,stop}\n' \
+    printf 'DRY_RUN scripts=/home/%s/agents/%s/%s-{start,connect,stop,login}\n' \
         "$master_user" "$name" "$name"
-    printf 'DRY_RUN commands=%s-start,%s-connect,%s-stop\n' "$name" "$name" "$name"
+    printf 'DRY_RUN commands=%s-start,%s-connect,%s-stop,%s-login\n' "$name" "$name" "$name" "$name"
     printf 'DRY_RUN socket=%s/agent-%s owner=%s group=freq-agents mode=0660\n' \
         "$tmux_dir" "$name" "$name"
     printf 'DRY_RUN delivery-pane=session:%s window:agent marker:@freq_delivery_pane=1\n' "$name"
@@ -291,7 +291,7 @@ for destination in \
     [[ ! -e $destination && ! -L $destination ]] || \
         fail "agent destination already exists: $destination"
 done
-for action in start stop connect; do
+for action in start stop connect login; do
     [[ ! -e "$agent_tools/${agent}-${action}" \
        && ! -L "$agent_tools/${agent}-${action}" ]] || \
         fail "agent lifecycle path already exists: $agent_tools/${agent}-${action}"
@@ -452,7 +452,7 @@ install -d -o "$master_user" -g "$master_group" -m 0755 \
     "$master_home/agents" "$agent_tools"
 install -o "$master_user" -g "$master_group" -m 0644 \
     "$contract_tmp" "$agent_tools/$contract_name"
-for action in start stop connect; do
+for action in start stop connect login; do
     sed -e "s/__AGENT__/$agent/g" \
         -e "s/__PRETTY__/$pretty/g" \
         -e "s/__RUNTIME__/$runtime/g" \
@@ -498,13 +498,16 @@ systemctl enable --now "freq-board-alert@$agent.timer"
 systemctl is-active --quiet "freq-board-alert@$agent.timer" || \
     fail "board alert timer did not start for $agent"
 
+systemctl enable "freq-agent@$agent.service" >/dev/null
+
 printf 'CREATED agent=%s runtime=%s color=%s home=%s staging=/home/freq-agents/staging/%s\n' \
     "$agent" "$runtime" "$colour" "$home" "$agent"
-printf 'SCRIPTS /home/%s/agents/%s/%s-{start,connect,stop}\n' \
+
+printf 'SCRIPTS /home/%s/agents/%s/%s-{start,connect,stop,login}\n' \
     "$master_user" "$agent" "$agent"
 printf 'CONTRACT /home/%s/agents/%s/%s\n' \
     "$master_user" "$agent" "$contract_name"
-printf 'COMMANDS %s-start %s-connect %s-stop\n' "$agent" "$agent" "$agent"
+printf 'COMMANDS %s-start %s-connect %s-stop %s-login\n' "$agent" "$agent" "$agent" "$agent"
 printf 'SOCKET %s/agent-%s owner=%s group=freq-agents mode=0660\n' \
     "$tmux_dir" "$agent" "$agent"
 printf 'DELIVERY_PANE session=%s window=agent pane=0 marker=@freq_delivery_pane=1\n' "$agent"

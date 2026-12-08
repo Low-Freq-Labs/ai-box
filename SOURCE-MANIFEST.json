@@ -1,9 +1,9 @@
 {
-  "snapshot": "ai-box-sync-20261203-r1",
+  "snapshot": "ai-box-sync-20261208-r1",
   "scope": "Maintained AI-Box infrastructure and portable installer only. Runtime credentials, site-specific grants, live board/messages/session data, private homes and project applications excluded.",
   "original_bundle_sha256": "7a3a6b4a360ab5e677b35135fe53056d6fd3701422db3e1d4debac75914c4142",
   "initial_public_commit": "41927c96f5c064de61cba095c312ced1f2dd69de",
-  "previous_source_commit": "4560dc43a163bcd6498b4ff05badfd3cd68c4d9e",
+  "previous_source_commit": "e8befba97a1f3acc224b8ce11c2cc4355ff2a9d0",
   "files": [
     {
       "path": "README.md",
@@ -621,6 +621,11 @@
       "bytes": 6815
     },
     {
+      "path": "docs/AGENT-STARTUP.md",
+      "sha256": "573fb5be81f9b143716df8454265c73bd5e14b0923ad2f5c058aa5f291e0ce94",
+      "bytes": 1684
+    },
+    {
       "path": "docs/BOARD-DEPENDENCY-BOUNDS.md",
       "sha256": "0447d577f471cb98730628e2fd2f4a333dd71af57be23b866410c53c2f40a209",
       "bytes": 1693
@@ -631,19 +636,34 @@
       "bytes": 4582
     },
     {
+      "path": "docs/installed-templates/agent-autostart",
+      "sha256": "0f7f7fd45d462826540b53c8c128ec47822f7503d2fb53d1bc7baa8da2312b92",
+      "bytes": 845
+    },
+    {
       "path": "docs/installed-templates/agent-crontab.md",
       "sha256": "8bcd5abe414dddecab2346baab25c03bf7ebee58d7723c0f3165589978a27f63",
       "bytes": 2558
     },
     {
+      "path": "docs/installed-templates/agent-device-login",
+      "sha256": "2f35229d1e139247fc16188c102d2321087777f00670ca74cd7080f64249f3ce",
+      "bytes": 847
+    },
+    {
       "path": "docs/installed-templates/agent-lifecycle.template",
-      "sha256": "9cfd3d6c220732d948bc899f45c527f75c0d3c9d7ab9d376a6e00f2bb87feb0a",
-      "bytes": 7476
+      "sha256": "ae27f0c257a7972001aaec9c5f994e5a25465074b17141899205bbcf860062b9",
+      "bytes": 10275
     },
     {
       "path": "docs/installed-templates/agent-startup-message.md",
       "sha256": "63075a1a99ccd15d884ffaeb3aa31537beb4e7e46b197947d7abcc236ad5cf32",
       "bytes": 1600
+    },
+    {
+      "path": "docs/installed-templates/freq-agent@.service",
+      "sha256": "7b7bfd96be68ed68129fe423c604884719fc5f0d2657eeffce4569a72d496934",
+      "bytes": 443
     },
     {
       "path": "docs/installed-templates/stop-gate.md",
@@ -662,8 +682,8 @@
     },
     {
       "path": "installer/PORTABLE-INSTALL.md",
-      "sha256": "adb69a164fa1b7e54e4925a7023b1b7493a9a991902fff4db8ca35b59df1d119",
-      "bytes": 16049
+      "sha256": "a3aec555e933da84254a2da46d3062cd5cd443637ebc56ca04604a4093391a06",
+      "bytes": 16327
     },
     {
       "path": "installer/QUALIFICATION.md",
@@ -687,13 +707,23 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/accept-base.sh",
-      "sha256": "ced82588f101c884a7993c166fb6ad1097c260d414457b484f9f11dde1ae13c8",
-      "bytes": 18750
+      "sha256": "1a9ec53038e8b50de29fb778838cafa52718d77d4fe94bc26071bfc1d20a22b6",
+      "bytes": 19270
+    },
+    {
+      "path": "installer/debian-freq-ai-setup/assets/agent-autostart",
+      "sha256": "0f7f7fd45d462826540b53c8c128ec47822f7503d2fb53d1bc7baa8da2312b92",
+      "bytes": 845
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/agent-contract.md",
       "sha256": "8c8cba670821400324fea5fd78be60d4643f13a398ed1102194cc7f72caaefba",
       "bytes": 4067
+    },
+    {
+      "path": "installer/debian-freq-ai-setup/assets/agent-device-login",
+      "sha256": "2f35229d1e139247fc16188c102d2321087777f00670ca74cd7080f64249f3ce",
+      "bytes": 847
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/agent-groups",
@@ -702,8 +732,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/agent-lifecycle.template",
-      "sha256": "9cfd3d6c220732d948bc899f45c527f75c0d3c9d7ab9d376a6e00f2bb87feb0a",
-      "bytes": 7476
+      "sha256": "ae27f0c257a7972001aaec9c5f994e5a25465074b17141899205bbcf860062b9",
+      "bytes": 10275
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/agent-startup-message.md",
@@ -1137,8 +1167,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/cmd-list",
-      "sha256": "11c33e348cfe991a11e54cfcfc7f94006f995197d6ec3378d5250a71f52f478d",
-      "bytes": 1690
+      "sha256": "336a934d490da6c7db68022366ba4cbfeb064285f62c30aee2f554c3109f3d96",
+      "bytes": 1771
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/coms-system/README.md",
@@ -1312,13 +1342,13 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/create-agent",
-      "sha256": "065559bec997609047138fac71b403bd38bee484b4b69eff2d9ab5ae93800f31",
-      "bytes": 23705
+      "sha256": "29bdad31533d2d68c18e16cca33caac213cf72f69fde1c824fcc80f273b5fe22",
+      "bytes": 23822
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/delete-agent",
-      "sha256": "130b3d6fafe50d3b4a164f7779c09c9a2746b71f8438f520f780e79e25003593",
-      "bytes": 11751
+      "sha256": "b6050d5a4fe79b00d07169811063ec3b0120fc1e34ead69bf82aa3e8d4797aa0",
+      "bytes": 11920
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/devtools-accept",
@@ -1419,6 +1449,11 @@
       "path": "installer/debian-freq-ai-setup/assets/freq-agent-tmux.conf",
       "sha256": "372c6bc4d8ba8ce74e19a081ca211ec762a8336e29268953c11d5d4fa247ddee",
       "bytes": 173
+    },
+    {
+      "path": "installer/debian-freq-ai-setup/assets/freq-agent@.service",
+      "sha256": "7b7bfd96be68ed68129fe423c604884719fc5f0d2657eeffce4569a72d496934",
+      "bytes": 443
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/freq-ai-setup-profile.sh",
@@ -1882,8 +1917,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/update-agent",
-      "sha256": "c0b8ca7dcef7b87c2e7a2f7fbbb0e8398870894f7fd9b656167ffe3d4204d866",
-      "bytes": 14858
+      "sha256": "62dd20192275dfc599856dad1ede56d5d5cbe9daa9cecf0be3f789401cfbbbc2",
+      "bytes": 14996
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/update-agent.md",
@@ -1977,8 +2012,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/install-base.sh",
-      "sha256": "c4a134557c6fc0ff60dbed74c6832f088d0cc99d300c508ce6d0c21dbebdea96",
-      "bytes": 30484
+      "sha256": "644a2fb7dc2e0987963e60e539d69f9eb2088d85fae9648c2bb739709f352177",
+      "bytes": 30909
     },
     {
       "path": "installer/debian-freq-ai-setup/resolve-dev-locks.sh",
@@ -2029,6 +2064,11 @@
       "path": "installer/debian-freq-ai-setup/tests/test_agent_groups.py",
       "sha256": "c9a9bb47595611f39e066db966c8884778c406322b21ed327b7f9370979e8201",
       "bytes": 12354
+    },
+    {
+      "path": "installer/debian-freq-ai-setup/tests/test_agent_login.py",
+      "sha256": "63fa145bdd111cbca064618a3e458166a8914a70d72ed0557055939ae971de03",
+      "bytes": 4958
     },
     {
       "path": "installer/debian-freq-ai-setup/tests/test_archive_deployment.py",

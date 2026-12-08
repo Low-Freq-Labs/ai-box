@@ -1,0 +1,17 @@
+#!/bin/bash
+# Run only inside the selected agent's tmux; never copy authentication output.
+set -eu
+agent=${1:?agent}
+socket=${2:?socket}
+mode=${3:?mode}
+[[ $(id -un) == "$agent" && $agent =~ ^[a-z][a-z0-9-]{0,31}$ ]] || exit 2
+[[ $mode == start || $mode == refresh ]] || exit 2
+codex login --device-auth
+if [[ $mode == refresh ]]; then
+    printf '\nLogin complete. The existing agent session was preserved.\n'
+    exit 0
+fi
+tmux -S "$socket" set-option -p -t "$agent:agent.0" @freq_delivery_pane 1
+# This bounded notifier waits for the real runtime prompt and never retries delivery.
+/usr/local/libexec/freq-ai-setup/agent-startup-notify codex "$agent" "$socket" /usr/local/bin/dev-msg &
+exec codex --no-daemon --model gpt-6.1-sol -c 'model_reasoning_effort="high"' -c check_for_update_on_startup=false -c notice.hide_rate_limit_model_nudge=true

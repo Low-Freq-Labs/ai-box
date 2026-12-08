@@ -53,6 +53,7 @@ level-set --dry-run
 # Agent lifecycle
 <agent>-start
 <agent>-connect
+<agent>-login  # Codex device login in tmux; active agent sessions are preserved
 <agent>-stop
 
 # Install an additional system or shared npm tool
