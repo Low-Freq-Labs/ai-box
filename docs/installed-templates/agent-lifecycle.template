@@ -143,7 +143,7 @@ case "$action" in
 
         delivery_marker=1
         [[ $action != login ]] || delivery_marker=0
-        if ! "${as_agent[@]}" tmux -S "$socket" set-option -p \
+        if [[ $action != login ]] && ! "${as_agent[@]}" tmux -S "$socket" set-option -p \
                 -t "${session}:${window}.0" @freq_delivery_pane "$delivery_marker"; then
             "${as_agent[@]}" tmux -S "$socket" kill-server >/dev/null 2>&1 || true
             printf 'Failed to designate the delivery pane for %s.\n' "$pretty" >&2
@@ -151,7 +151,8 @@ case "$action" in
         fi
         pane_contract=$("${as_agent[@]}" tmux -S "$socket" list-panes -a \
             -F '#{session_name}|#{window_name}|#{pane_index}|#{pane_dead}|#{@freq_delivery_pane}')
-        if [[ $pane_contract != "${session}|${window}|0|0|${delivery_marker}" ]]; then
+        if [[ $pane_contract != "${session}|${window}|0|0|${delivery_marker}" \
+              && ! ( $action == login && $pane_contract == "${session}|${window}|0|0|1" ) ]]; then
             "${as_agent[@]}" tmux -S "$socket" kill-server >/dev/null 2>&1 || true
             printf 'Agent pane contract failed for %s.\n' "$pretty" >&2
             exit 1

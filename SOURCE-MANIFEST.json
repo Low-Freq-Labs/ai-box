@@ -647,13 +647,13 @@
     },
     {
       "path": "docs/installed-templates/agent-device-login",
-      "sha256": "2f35229d1e139247fc16188c102d2321087777f00670ca74cd7080f64249f3ce",
-      "bytes": 847
+      "sha256": "d85aa5435805110db430d64795a5442d053f9fd63dd04aeefac01164016b2d8a",
+      "bytes": 958
     },
     {
       "path": "docs/installed-templates/agent-lifecycle.template",
-      "sha256": "ae27f0c257a7972001aaec9c5f994e5a25465074b17141899205bbcf860062b9",
-      "bytes": 10275
+      "sha256": "6c99de4664a7ea7e85dd0d93f8be4059a6774f81b1360d751abaed52fb2c5616",
+      "bytes": 10393
     },
     {
       "path": "docs/installed-templates/agent-startup-message.md",
@@ -722,8 +722,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/agent-device-login",
-      "sha256": "2f35229d1e139247fc16188c102d2321087777f00670ca74cd7080f64249f3ce",
-      "bytes": 847
+      "sha256": "d85aa5435805110db430d64795a5442d053f9fd63dd04aeefac01164016b2d8a",
+      "bytes": 958
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/agent-groups",
@@ -732,8 +732,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/agent-lifecycle.template",
-      "sha256": "ae27f0c257a7972001aaec9c5f994e5a25465074b17141899205bbcf860062b9",
-      "bytes": 10275
+      "sha256": "6c99de4664a7ea7e85dd0d93f8be4059a6774f81b1360d751abaed52fb2c5616",
+      "bytes": 10393
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/agent-startup-message.md",
@@ -2067,8 +2067,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/tests/test_agent_login.py",
-      "sha256": "63fa145bdd111cbca064618a3e458166a8914a70d72ed0557055939ae971de03",
-      "bytes": 4958
+      "sha256": "10eab7734ce049ee03ef6f385dceb75d25a981ce384df9ceef209994f20aed55",
+      "bytes": 5121
     },
     {
       "path": "installer/debian-freq-ai-setup/tests/test_archive_deployment.py",

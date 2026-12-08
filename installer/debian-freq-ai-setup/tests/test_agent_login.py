@@ -31,12 +31,14 @@ class LoginFlow(unittest.TestCase):
     def test_failed_login_never_marks_or_launches(self):
         result,calls=self.run_flow('start',True)
         self.assertEqual(result.returncode,9)
-        self.assertEqual(calls,['codex:login --device-auth'])
+        self.assertIn('codex:login --device-auth',calls)
+        self.assertFalse(any('@freq_delivery_pane 1' in c or c.startswith('codex:--no-daemon') for c in calls))
 
     def test_fresh_login_launches_after_authentication(self):
         result,calls=self.run_flow('start')
         self.assertEqual(result.returncode,0,result.stderr)
-        self.assertEqual(calls[0],'codex:login --device-auth')
+        self.assertIn('@freq_delivery_pane 0',calls[0])
+        self.assertEqual(calls[1],'codex:login --device-auth')
         marker=next(i for i,c in enumerate(calls) if '@freq_delivery_pane 1' in c)
         runtime=next(i for i,c in enumerate(calls) if c.startswith('codex:--no-daemon'))
         self.assertLess(marker,runtime)
