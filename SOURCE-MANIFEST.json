@@ -1,9 +1,9 @@
 {
-  "snapshot": "ai-box-sync-20261208-r2",
+  "snapshot": "ai-box-sync-20261209-r1",
   "scope": "Maintained AI-Box infrastructure and portable installer only. Runtime credentials, site-specific grants, live board/messages/session data, private homes and project applications excluded.",
   "original_bundle_sha256": "7a3a6b4a360ab5e677b35135fe53056d6fd3701422db3e1d4debac75914c4142",
   "initial_public_commit": "41927c96f5c064de61cba095c312ced1f2dd69de",
-  "previous_source_commit": "8c07245b3d5d8215c03274955e8f21b60abe4ae7",
+  "previous_source_commit": "f68ceca8ff02b96a2296f140a9e7deb27ad68e78",
   "files": [
     {
       "path": "README.md",
@@ -642,8 +642,8 @@
     },
     {
       "path": "docs/SOURCE-MAINTENANCE.md",
-      "sha256": "ea71fbfa18a2aaf9425fe71653438b84a4d335742994b5d0ec2c6bf80904ef2f",
-      "bytes": 4582
+      "sha256": "5f7b794711293a2f5aa66a1e1eaa3f175c2c8e037a9d5bf99ed2582af324646c",
+      "bytes": 5017
     },
     {
       "path": "docs/installed-templates/agent-autostart",
@@ -712,8 +712,8 @@
     },
     {
       "path": "installer/QUALIFICATION.md",
-      "sha256": "3de08dc97b1bc45c0bf28e6c449ac2cc8030746579f49962bd3e79eb0a30f7c5",
-      "bytes": 4613
+      "sha256": "74a38306ac0583241c7d446be3c66e5660c0644d2f926a74644117cd0948c515",
+      "bytes": 5636
     },
     {
       "path": "installer/build-installer.py",
@@ -1792,7 +1792,7 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/packages/binaries.json",
-      "sha256": "53f782d211142f76a989b9fd38c048e5d9b57f26ae0b347e488d1e52f0473aa7",
+      "sha256": "1f4412dfb47772a09244099c9876d21c890f9fdd44e967ffacc997f5a3363b6a",
       "bytes": 3127
     },
     {
@@ -1822,12 +1822,12 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/packages/python/semgrep.txt",
-      "sha256": "1686c27ba488f8f4213eb1efba70078b13fc5adfbc1980dd0a5827dd393b9275",
+      "sha256": "3e57c1b655aa1ab326d1e285c8de398e9981915273b0b650a146245ab3a1c39a",
       "bytes": 76389
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/packages/webqa/package-lock.json",
-      "sha256": "eecc65103c61e7b0fbcb3f38bb788ea01e1d3f40664320703391848cd5258ce7",
+      "sha256": "b2d82936720b8ca760eec87304f73f1d88c24430b0c088859f06905dff72f8d0",
       "bytes": 38961
     },
     {

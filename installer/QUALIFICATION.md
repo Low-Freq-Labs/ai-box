@@ -1,4 +1,21 @@
-# Installer qualification — ai-box-sync-20261208-r2
+# Installer qualification — ai-box-sync-20261209-r1
+
+This revision synchronizes the installer with the accepted deployed developer
+release: uv 0.13.13, refreshed Semgrep dependency hashes and the refreshed web QA
+lock. The Semgrep version and exact local compatibility policy are unchanged.
+The native updater passed security audits for 67 Semgrep dependencies, three
+fonttools dependencies and the web QA lock, then passed ordinary-user tool
+acceptance before selecting this release. Existing package extraction tests,
+local dependency compatibility checks and deterministic source/installer checks
+are recorded with this publication. No application or framework was changed.
+
+This release does not qualify a full fresh-machine installation, real expired
+provider recovery or an actual host/guest reboot. The first maintenance run
+stopped before reboot when these package-input changes were detected; it
+restored sessions and scheduling. New-boot acceptance is a separate step. The
+live installer was not replayed.
+
+# Earlier login qualification — ai-box-sync-20261208-r2
 
 This revision adds the operator `ai-box status` and `ai-box login` coordinator,
 safe local per-agent authentication status, and before/after Discord pane
