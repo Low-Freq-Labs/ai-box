@@ -1,0 +1,132 @@
+#!/usr/bin/python3
+"""Operator login orchestration; never read, share or print authentication stores."""
+import argparse
+import fcntl
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+sys.path.insert(0, '/opt/freq-agents/discord-connector')
+import agent_control as control
+
+
+def native_auth(agent):
+    try:
+        code, output = control.run(['/usr/sbin/runuser', '-u', agent, '--',
+                                    '/bin/bash', '-lc', 'exec codex login status'], 15)
+    except (OSError, ValueError):
+        return 'unknown'
+    if code == 0 and 'Logged in' in output:
+        return 'signed_in'
+    if 'Not logged in' in output:
+        return 'login_required'
+    return 'unknown'
+
+
+def snapshot(names, tmux_root):
+    rows = []
+    for name in names:
+        runtime = control.settings(control.REGISTRY / (name + '.conf')).get('RUNTIME')
+        rows.append({'agent': name, 'runtime': runtime,
+                     'login': native_auth(name) if runtime == 'codex' else 'unsupported',
+                     'session': control.inspect_agent(name, tmux_root)})
+    return rows
+
+
+def login_one(row, tmux_root):
+    agent = row['agent']
+    if row['runtime'] != 'codex':
+        print(f'{agent}: use its native runtime login; automatic device login is unavailable.')
+        return False
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        print(f'{agent}: login needs an interactive terminal. Run ai-box login from your SSH terminal.')
+        return False
+    # Preserve a challenge already staged in tmux, including its existing code.
+    socket = str(Path(tmux_root) / ('agent-' + agent))
+    terminal_env = dict(control.ENV, TERM=os.environ.get('TERM', 'xterm-256color'))
+    code, windows = control.run(['/usr/bin/tmux', '-S', socket, 'list-panes', '-a',
+                                  '-F', '#{session_name}|#{window_name}|#{pane_dead}|#{@freq_delivery_pane}'], 2)
+    target = None
+    if code == 0:
+        if f'{agent}|login|0|0' in windows.splitlines():
+            target = agent + ':login'
+        elif row['session'] == 'login_required' and f'{agent}|agent|0|0' in windows.splitlines():
+            target = agent + ':agent'
+    if target:
+        print(f'{agent}: existing login is waiting. Complete it, then press Ctrl-b d to continue these checks.', flush=True)
+        result = subprocess.run(['/usr/sbin/runuser', '-u', agent, '--', '/usr/bin/env', '-u', 'TMUX',
+                                 '/usr/bin/tmux', '-S', socket, 'attach-session', '-t', target], env=terminal_env)
+    else:
+        print(f'\n{agent}: complete the browser approval below. The existing agent session stays open.', flush=True)
+        # The terminal is connected directly to the native process. No code,
+        # URL, token or provider output enters our status records or logs.
+        result = subprocess.run(['/usr/sbin/runuser', '-u', agent, '--', '/bin/bash', '-lc',
+                                 'exec codex login --device-auth'], env=terminal_env)
+    state = native_auth(agent)
+    if result.returncode or state != 'signed_in':
+        print(f'{agent}: login completion was not confirmed. Existing sessions are preserved.')
+        return False
+    print(f'{agent}: signed in. Check its session and inbox before resending a failed turn; no message was replayed.')
+    return True
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=('status', 'login'))
+    parser.add_argument('agent', nargs='?', help='one registered agent; login explicitly refreshes this agent')
+    parser.add_argument('--json', action='store_true', help='status only; safe enums, never provider output')
+    args = parser.parse_args()
+    if args.json and args.action != 'status':
+        parser.error('--json is status only')
+    if os.geteuid() != 0:
+        parser.error('use the installed ai-box command')
+    site = control.settings('/etc/freq-ai-setup/site.conf')
+    caller = os.environ.get('SUDO_USER', 'root')
+    if caller not in ('root', site['FREQ_MASTER_USER']):
+        parser.error('only the configured operator may manage agent login')
+    locks = []
+    if args.action == 'login':
+        for path, flags, mode in (('/run/lock/freq-ai-maintenance.lock', os.O_RDONLY, fcntl.LOCK_SH),
+                                  ('/run/lock/freq-ai-login.lock', os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, fcntl.LOCK_EX)):
+            fd = os.open(path, flags, 0o600)
+            locks.append(fd)
+            try:
+                fcntl.flock(fd, mode | fcntl.LOCK_NB)
+            except BlockingIOError:
+                print('Another login or maintenance operation is running. No login changes made.', file=sys.stderr)
+                return 1
+    names = control.agents()
+    if args.agent:
+        if args.agent not in names:
+            parser.error('unknown registered agent')
+        names = [args.agent]
+    tmux_root = control.settings('/etc/freq-ai-setup/coms.conf')['FREQ_COMS_TMUX_DIR']
+    rows = snapshot(names, tmux_root)
+    if args.json:
+        print(json.dumps({'agents': rows, 'qualification': 'Local login status and visible pane state; no provider request or message acknowledgement.'}, indent=2))
+        return 0
+    for row in rows:
+        print(f"{row['agent']}: {row['login'].replace('_', ' ')}; session {row['session'].replace('_', ' ')}")
+    print('Login status is local; it does not prove a new provider request will succeed.')
+    if args.action == 'status':
+        return 0
+    needed = [row for row in rows if args.agent or row['login'] != 'signed_in'
+              or row['session'] in ('login_required', 'login_warning')]
+    if not needed:
+        print('All registered agents report signed in. No login changes needed.')
+        return 0
+    ok = True
+    for row in needed:
+        if not login_one(row, tmux_root):
+            ok = False
+    return 0 if ok else 1
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except (OSError, ValueError, KeyError):
+        print('Unable to inspect the configured login workflow. No credential stores were copied.', file=sys.stderr)
+        sys.exit(1)

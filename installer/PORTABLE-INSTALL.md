@@ -18,6 +18,11 @@ service restarts, and validated nano editing of `/etc/network/interfaces` with
 automatic rollback. No host capabilities are granted automatically. The installed
 guide is `/usr/local/share/freq-ai-setup/host-admin.md`.
 
+From the configured operator's SSH terminal, `ai-box status` shows safe local
+login and pane states for registered agents. `ai-box login` guides needed Codex
+device sign-ins in one place while preserving separate credential stores and
+existing sessions. See [agent login](../docs/AGENT-LOGIN.md) for behavior and limits.
+
 Scoped maintenance also provides `board-admin`, `coms-admin`, `storage-budget`,
 and `host-admin tooling`. `storage-run` supervises opt-in finite case plans and
 records durable receipts; it is not a sandbox or disk quota. A root-owned timer

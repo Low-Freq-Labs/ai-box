@@ -1,14 +1,14 @@
 {
-  "snapshot": "ai-box-sync-20261208-r1",
+  "snapshot": "ai-box-sync-20261208-r2",
   "scope": "Maintained AI-Box infrastructure and portable installer only. Runtime credentials, site-specific grants, live board/messages/session data, private homes and project applications excluded.",
   "original_bundle_sha256": "7a3a6b4a360ab5e677b35135fe53056d6fd3701422db3e1d4debac75914c4142",
   "initial_public_commit": "41927c96f5c064de61cba095c312ced1f2dd69de",
-  "previous_source_commit": "e8befba97a1f3acc224b8ce11c2cc4355ff2a9d0",
+  "previous_source_commit": "8c07245b3d5d8215c03274955e8f21b60abe4ae7",
   "files": [
     {
       "path": "README.md",
-      "sha256": "c32f4f77ff5d48ca671e3c202db7eb95e37d407de033d8792788d38f230e1912",
-      "bytes": 2732
+      "sha256": "062bc849bf7cdb1e3a04bdf250eccccdd05e4b6657d397a18a27764df979f3e0",
+      "bytes": 2883
     },
     {
       "path": "components/board-behavior/AGENTS.board.md",
@@ -547,18 +547,18 @@
     },
     {
       "path": "components/discord-connector/README.md",
-      "sha256": "4d16fefa6bbe60c087cfd94f469f658f65a2d35681f2a8c4d9c290fac331f92b",
-      "bytes": 5972
+      "sha256": "35102b38d402ac5516d7c282b631e2ade9738c0c0ce5002acfacaa60861ec2e2",
+      "bytes": 6535
     },
     {
       "path": "components/discord-connector/agent_control.py",
-      "sha256": "d0ae1ee8e2474f695d69b08be888b453cdb34aac3eaa3850da47178fb704deac",
-      "bytes": 5181
+      "sha256": "6346799026ec9a84e92ee3292b7580ed64e4c2f88279b9fb542972c1ae27acbc",
+      "bytes": 7757
     },
     {
       "path": "components/discord-connector/connector.py",
-      "sha256": "805359fe53477479ebf8de8242662a37191c208a111cfc62601ff3a3ec79d548",
-      "bytes": 19916
+      "sha256": "061a940ba311640c3ab695819b0ff5c9a190f40dbf507342b85b3a2edfd033d6",
+      "bytes": 21033
     },
     {
       "path": "components/discord-connector/freq-agent-control.service",
@@ -577,8 +577,8 @@
     },
     {
       "path": "components/discord-connector/freq_discord_bot.py",
-      "sha256": "94a650c1d53d9f51e2fa2fd57fd705b74bd1852ba8ec0c2ad216cae613820df3",
-      "bytes": 13834
+      "sha256": "b7eccc6253b95be12f4abe4e5300e59f2e581282455b596cd76b59f1b5d917c9",
+      "bytes": 16572
     },
     {
       "path": "components/discord-connector/freq_discord_core.py",
@@ -597,13 +597,18 @@
     },
     {
       "path": "components/discord-connector/test_connector.py",
-      "sha256": "5f25ceddab1d7d2649a46ea2e0384504c1066af252fabd4792e078d871529f6a",
-      "bytes": 8540
+      "sha256": "c5b42a06fb28d2a5abd23c0690409e79286bcd6ee1d3a815bb1764edc7ac04ad",
+      "bytes": 8555
     },
     {
       "path": "components/discord-connector/test_control.py",
-      "sha256": "71c92609d739fc7d953d61023f8d91364f066bf9bb38e33f48a7518898791e25",
-      "bytes": 4396
+      "sha256": "31d8229f9612f4a3bd7a3dfeafba14675f3b10207096cd798dfe42b7b11bbf83",
+      "bytes": 7293
+    },
+    {
+      "path": "components/discord-connector/test_login_workflow.py",
+      "sha256": "28b19a183102e139becd9c8a4e0e3e7e6d0f5a1494e8dda11a8527c760312ad0",
+      "bytes": 6186
     },
     {
       "path": "components/discord-connector/tests/test_attachments.py",
@@ -612,13 +617,18 @@
     },
     {
       "path": "components/discord-connector/tests/test_freq_discord_bot.py",
-      "sha256": "48ff1f3d3e13208235a77d65a2848c9face0c3987690db647cc39468a269e26c",
-      "bytes": 7137
+      "sha256": "e38f464697002f705d316a7b3d3180e7fe6fb2c4297e3f14d094fc8d826b683d",
+      "bytes": 10409
     },
     {
       "path": "components/discord-connector/tests/test_freq_discord_core.py",
       "sha256": "c9841a0007fe335edcdc3c43afc43e40d7e93ac92c4d9c2676ca4cd2902e11d5",
       "bytes": 6815
+    },
+    {
+      "path": "docs/AGENT-LOGIN.md",
+      "sha256": "87b0d1a9ddcedd2cb37d461edd4bf04d1a16b8b3a63d3910d5808c1ab978d245",
+      "bytes": 3262
     },
     {
       "path": "docs/AGENT-STARTUP.md",
@@ -661,6 +671,21 @@
       "bytes": 1600
     },
     {
+      "path": "docs/installed-templates/ai-box",
+      "sha256": "fffd2f42354f36325181bd9cee0a466070de4ace27b0263bb79d4962d5b7c277",
+      "bytes": 142
+    },
+    {
+      "path": "docs/installed-templates/ai-box-login",
+      "sha256": "9455066fd234091bec548b003849447c4a51326262f7179291116a21dc690ca4",
+      "bytes": 6138
+    },
+    {
+      "path": "docs/installed-templates/cmd-list",
+      "sha256": "c1ec77bf9cac15db390bfbd95f0c6e3f18c57e3e096ebfb486c19bcea65a2bc5",
+      "bytes": 1989
+    },
+    {
       "path": "docs/installed-templates/freq-agent@.service",
       "sha256": "7b7bfd96be68ed68129fe423c604884719fc5f0d2657eeffce4569a72d496934",
       "bytes": 443
@@ -682,13 +707,13 @@
     },
     {
       "path": "installer/PORTABLE-INSTALL.md",
-      "sha256": "a3aec555e933da84254a2da46d3062cd5cd443637ebc56ca04604a4093391a06",
-      "bytes": 16327
+      "sha256": "83c16faab727970b78561db2cf469bfd7e4c5742f0d0bd5ac3b9f46398a669e8",
+      "bytes": 16649
     },
     {
       "path": "installer/QUALIFICATION.md",
-      "sha256": "ca8ef632edeec7a286f96e0adeefbd3109aee8a402bee3495ba36ef11accb7a1",
-      "bytes": 2995
+      "sha256": "3de08dc97b1bc45c0bf28e6c449ac2cc8030746579f49962bd3e79eb0a30f7c5",
+      "bytes": 4613
     },
     {
       "path": "installer/build-installer.py",
@@ -707,8 +732,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/accept-base.sh",
-      "sha256": "1a9ec53038e8b50de29fb778838cafa52718d77d4fe94bc26071bfc1d20a22b6",
-      "bytes": 19270
+      "sha256": "825cfcefdd51851e9b3dcd23b99054a249a8169fcb063f62e95d87d01d6fe305",
+      "bytes": 19623
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/agent-autostart",
@@ -736,6 +761,11 @@
       "bytes": 10393
     },
     {
+      "path": "installer/debian-freq-ai-setup/assets/agent-login.md",
+      "sha256": "87b0d1a9ddcedd2cb37d461edd4bf04d1a16b8b3a63d3910d5808c1ab978d245",
+      "bytes": 3262
+    },
+    {
       "path": "installer/debian-freq-ai-setup/assets/agent-startup-message.md",
       "sha256": "63075a1a99ccd15d884ffaeb3aa31537beb4e7e46b197947d7abcc236ad5cf32",
       "bytes": 1600
@@ -749,6 +779,16 @@
       "path": "installer/debian-freq-ai-setup/assets/agent-trust-current",
       "sha256": "c37a6062f33c32a2779f18c3141350f0e153e3ed4ff20d49f288a0052ae2eb14",
       "bytes": 6665
+    },
+    {
+      "path": "installer/debian-freq-ai-setup/assets/ai-box",
+      "sha256": "fffd2f42354f36325181bd9cee0a466070de4ace27b0263bb79d4962d5b7c277",
+      "bytes": 142
+    },
+    {
+      "path": "installer/debian-freq-ai-setup/assets/ai-box-login",
+      "sha256": "9455066fd234091bec548b003849447c4a51326262f7179291116a21dc690ca4",
+      "bytes": 6138
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/ai-packages-install",
@@ -1167,8 +1207,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/cmd-list",
-      "sha256": "336a934d490da6c7db68022366ba4cbfeb064285f62c30aee2f554c3109f3d96",
-      "bytes": 1771
+      "sha256": "c1ec77bf9cac15db390bfbd95f0c6e3f18c57e3e096ebfb486c19bcea65a2bc5",
+      "bytes": 1989
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/coms-system/README.md",
@@ -1367,18 +1407,18 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/discord-connector/README.md",
-      "sha256": "4d16fefa6bbe60c087cfd94f469f658f65a2d35681f2a8c4d9c290fac331f92b",
-      "bytes": 5972
+      "sha256": "35102b38d402ac5516d7c282b631e2ade9738c0c0ce5002acfacaa60861ec2e2",
+      "bytes": 6535
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/discord-connector/agent_control.py",
-      "sha256": "d0ae1ee8e2474f695d69b08be888b453cdb34aac3eaa3850da47178fb704deac",
-      "bytes": 5181
+      "sha256": "6346799026ec9a84e92ee3292b7580ed64e4c2f88279b9fb542972c1ae27acbc",
+      "bytes": 7757
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/discord-connector/connector.py",
-      "sha256": "805359fe53477479ebf8de8242662a37191c208a111cfc62601ff3a3ec79d548",
-      "bytes": 19916
+      "sha256": "061a940ba311640c3ab695819b0ff5c9a190f40dbf507342b85b3a2edfd033d6",
+      "bytes": 21033
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/discord-connector/freq-agent-control.service",
@@ -1397,8 +1437,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/discord-connector/freq_discord_bot.py",
-      "sha256": "94a650c1d53d9f51e2fa2fd57fd705b74bd1852ba8ec0c2ad216cae613820df3",
-      "bytes": 13834
+      "sha256": "b7eccc6253b95be12f4abe4e5300e59f2e581282455b596cd76b59f1b5d917c9",
+      "bytes": 16572
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/discord-connector/freq_discord_core.py",
@@ -1417,13 +1457,18 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/discord-connector/test_connector.py",
-      "sha256": "5f25ceddab1d7d2649a46ea2e0384504c1066af252fabd4792e078d871529f6a",
-      "bytes": 8540
+      "sha256": "c5b42a06fb28d2a5abd23c0690409e79286bcd6ee1d3a815bb1764edc7ac04ad",
+      "bytes": 8555
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/discord-connector/test_control.py",
-      "sha256": "71c92609d739fc7d953d61023f8d91364f066bf9bb38e33f48a7518898791e25",
-      "bytes": 4396
+      "sha256": "31d8229f9612f4a3bd7a3dfeafba14675f3b10207096cd798dfe42b7b11bbf83",
+      "bytes": 7293
+    },
+    {
+      "path": "installer/debian-freq-ai-setup/assets/discord-connector/test_login_workflow.py",
+      "sha256": "28b19a183102e139becd9c8a4e0e3e7e6d0f5a1494e8dda11a8527c760312ad0",
+      "bytes": 6186
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/discord-connector/tests/test_attachments.py",
@@ -1432,8 +1477,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/discord-connector/tests/test_freq_discord_bot.py",
-      "sha256": "48ff1f3d3e13208235a77d65a2848c9face0c3987690db647cc39468a269e26c",
-      "bytes": 7137
+      "sha256": "e38f464697002f705d316a7b3d3180e7fe6fb2c4297e3f14d094fc8d826b683d",
+      "bytes": 10409
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/discord-connector/tests/test_freq_discord_core.py",
@@ -2012,8 +2057,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/install-base.sh",
-      "sha256": "644a2fb7dc2e0987963e60e539d69f9eb2088d85fae9648c2bb739709f352177",
-      "bytes": 30909
+      "sha256": "d871579c775681c954d6cddc7b88c12d48f6eb258dafd36b5b6e997c85d75d17",
+      "bytes": 31667
     },
     {
       "path": "installer/debian-freq-ai-setup/resolve-dev-locks.sh",

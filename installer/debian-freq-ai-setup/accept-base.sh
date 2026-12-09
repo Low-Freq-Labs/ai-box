@@ -73,6 +73,9 @@ expect 'agent launchers directory' test "$(stat -c '%U:%G:%a' "$master_home/agen
 expect 'agent lifecycle commands stay inside agent directories' bash -c \
     "grep -Fq '\$agent_tools/\${agent}-\${action}' '$master_tools/create-agent' && ! grep -Fq 'ln -s' '$master_tools/create-agent'"
 expect 'agent lifecycle template' test "$(stat -c '%U:%G:%a' /usr/local/share/freq-ai-setup/agent-lifecycle.template)" = 'root:root:644'
+expect 'operator ai-box command' test "$(stat -c '%U:%G:%a' /usr/local/bin/ai-box)" = 'root:root:755'
+expect 'operator login workflow' test "$(stat -c '%U:%G:%a' /usr/local/libexec/freq-ai-setup/ai-box)" = 'root:root:755'
+expect 'operator login documentation' test "$(stat -c '%U:%G:%a' /usr/local/share/freq-ai-setup/agent-login.md)" = 'root:root:644'
 expect 'startup notification helper' test "$(stat -c '%U:%G:%a' /usr/local/libexec/freq-ai-setup/agent-startup-notify)" = root:root:755
 expect 'startup message' test "$(stat -c '%U:%G:%a' /usr/local/share/freq-ai-setup/agent-startup-message.md)" = root:root:644
 expect 'startup helper syntax' python3 -c "import ast; ast.parse(open('/usr/local/libexec/freq-ai-setup/agent-startup-notify').read())"

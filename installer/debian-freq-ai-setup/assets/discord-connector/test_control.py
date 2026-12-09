@@ -23,8 +23,30 @@ class ControlTests(unittest.TestCase):
             run.assert_not_called()
 
     def test_listing_has_actual_status(self):
-        with patch.object(control, 'agents', return_value=['one', 'two']), patch.object(control, 'settings', return_value={'FREQ_COMS_TMUX_DIR': '/tmp'}), patch.object(control, 'status', side_effect=['running', 'stopped']):
+        with patch.object(control, 'agents', return_value=['one', 'two']), patch.object(control, 'settings', return_value={'FREQ_COMS_TMUX_DIR': '/tmp'}), patch.object(control, 'status', side_effect=['running', 'stopped']), patch.object(control, 'inspect_agent', side_effect=['login_required', 'stopped']):
             self.assertEqual(control.handle({'action': 'list'})['agents'], {'one': 'running', 'two': 'stopped'})
+
+    def test_inspect_returns_only_a_fixed_state_and_cannot_launch(self):
+        with patch.object(control, 'agents', return_value=['test']), patch.object(control, 'settings', return_value={'FREQ_COMS_TMUX_DIR': '/tmp'}), patch.object(control, 'inspect_agent', return_value='login_required'), patch.object(control, 'run') as run:
+            self.assertEqual(control.handle({'action': 'inspect', 'agent': 'test'}), {'ok': True, 'state': 'login_required'})
+            run.assert_not_called()
+
+    def test_explicit_login_dialog_and_token_error_are_distinct(self):
+        for screen in ('Welcome to Codex\n› 1. Sign in with ChatGPT\n  2. Sign in with an API key',
+                       'To sign in, open https://auth.openai.com/device\nEnter this one-time code: FIXTURE-SECRET',
+                       'Waiting for authentication…'):
+            self.assertEqual(control.classify_screen(screen), 'login_required')
+        self.assertEqual(control.classify_screen('■ Your access token could not be refreshed because it expired.\n› '), 'login_warning')
+        self.assertEqual(control.classify_screen('› Explain how to sign in with ChatGPT'), 'running')
+        self.assertEqual(control.classify_screen('Login recovery is complete.\n› Run ai-box login'), 'running')
+        self.assertEqual(control.classify_screen('› 1. Yes, I trust this folder'), 'setup_required')
+
+    def test_unmarked_and_dead_panes_are_not_ready(self):
+        with patch.object(control, 'status', return_value='running'), patch.object(control, 'run', side_effect=[(0, '0|0'), (0, 'ordinary shell prompt')]):
+            self.assertEqual(control.inspect_agent('test', '/tmp'), 'unavailable')
+        with patch.object(control, 'status', return_value='running'), patch.object(control, 'run', return_value=(0, '1|1')) as run:
+            self.assertEqual(control.inspect_agent('test', '/tmp'), 'unknown')
+            self.assertEqual(run.call_count, 1)
 
 
 class CommandTests(unittest.IsolatedAsyncioTestCase):
@@ -70,3 +92,15 @@ class CommandTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('stopped', response['embed'].description)
         self.assertIn('✅ **one** — running', response['embed'].description)
         self.assertIn('🚫 **two** — stopped', response['embed'].description)
+
+    async def test_agents_names_the_login_action_needed(self):
+        self.client.control = AsyncMock(return_value={'ok': True, 'agents': {'one': 'running'}, 'attention': {'one': 'login_required'}})
+        await self.client.management(self.event, 'list')
+        self.assertIn('⚠️ **one** — running; login required', self.event.followup.send.call_args.kwargs['embed'].description)
+
+    async def test_delivery_status_cannot_silently_ignore_a_broker_failure(self):
+        self.client.control = AsyncMock(return_value={'ok': False, 'message': 'PRIVATE-DETAIL'})
+        with self.assertRaisesRegex(Exception, 'status is unavailable'):
+            await self.client._agent_attention('one')
+        self.client.control = AsyncMock(return_value={'ok': True, 'state': 'login_warning'})
+        self.assertEqual(await self.client._agent_attention('one'), 'login_warning')

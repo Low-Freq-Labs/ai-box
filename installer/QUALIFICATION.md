@@ -1,4 +1,30 @@
-# Installer qualification — ai-box-sync-20261202-r2
+# Installer qualification — ai-box-sync-20261208-r2
+
+This revision adds the operator `ai-box status` and `ai-box login` coordinator,
+safe local per-agent authentication status, and before/after Discord pane
+inspection. Explicit sign-in/setup dialogs are not submitted as chat input;
+visible token errors produce attention feedback rather than a green delivery
+reaction. Existing sessions and separate credential stores are preserved.
+
+Relevant checks cover native-output redaction to fixed states, operator and
+registry restrictions, maintenance-lock refusal, no unnecessary login for
+authenticated profiles, pending-challenge reuse, named-user native login,
+noninteractive refusal, onboarding/pane detection, no paste into login/setup
+dialogs, token errors before/after delivery, post-delivery inspection failure,
+existing message handling, authorization, deduplication and retained receipts.
+The actual operator account's installed status and no-change login path passed
+for seven registered agents; the live Discord/control services returned active.
+
+This does not qualify a deliberately expired real provider session, every
+possible future runtime screen, a new browser approval, a full fresh-machine
+installation, or actual post-reboot recovery. Pane feedback remains an
+observation rather than agent acknowledgement. No live credential was revoked
+to manufacture a failure, and no message was automatically replayed. Source
+hashes, deterministic builds, embedded hashes, redacted scans and downloaded
+release assets are verified as part of publication. The live installer is not
+replayed to deploy these targeted files.
+
+## Earlier developer-package qualification
 
 This maintenance revision updates the accepted shared developer package inputs and the Semgrep local dependency compatibility policy. It preserves the vendor scanner and the native security audits. The unmodified 1.187.0 dependency plan selected eight known vulnerabilities; the exact local policy selects MCP1.30.0, OpenTelemetry1.45.2 with instrumentation0.66b2, and wcmatch11.2. All67resolved Python dependencies pass OSV; the fonttools dependency lock and refreshed web QA lock also pass their native security audits.
 

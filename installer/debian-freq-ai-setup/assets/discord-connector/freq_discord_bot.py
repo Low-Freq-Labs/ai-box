@@ -79,10 +79,13 @@ class FreqDiscordClient(discord.Client):
         if not self._is_authorized_message(message):
             return
         try:
-            await self._deliver_inbound(message)
+            warnings = await self._deliver_inbound(message)
         except ConnectorError as error:
             LOG.warning("inbound %s failed at %s: %s", message.id, error.stage, error.detail)
             await self._show_failure(message, error)
+            return
+        if warnings:
+            await self._show_failure(message, ConnectorError('authentication warning', '\n'.join(warnings)), warning=True)
             return
         try:
             await message.add_reaction(SUCCESS_REACTION)
@@ -129,11 +132,21 @@ class FreqDiscordClient(discord.Client):
                     raise ConnectorError('attachments', 'attachment batch exceeds 50 MiB')
                 image_data.append(data)
                 filenames.append(filename)
-        delivered, failed = [], []
+        delivered, failed, warnings = [], [], []
         for recipient in recipients:
             try:
                 if recipient not in roster:
                     raise ConnectorError('recipient', 'agent unavailable')
+                attention = await self._agent_attention(recipient)
+                if attention == 'login_required':
+                    raise ConnectorError('authentication required',
+                        f'{recipient} is waiting for sign-in. No pane delivery was attempted for this agent. '
+                        f'Run ai-box login from your operator SSH terminal, or {recipient}-login then {recipient}-connect. '
+                        'After login, this undelivered message can be sent again.')
+                if attention in ('setup_required', 'unavailable', 'unknown'):
+                    raise ConnectorError('agent not ready',
+                        f'{recipient} needs terminal attention ({attention.replace("_", " ")}). '
+                        f'No pane delivery was attempted for this agent. Run {recipient}-connect to inspect it.')
                 image_paths = ()
                 if image_data:
                     _, image_paths = stage_attachments(self.config.coms_root, recipient, message.id, image_data, tuple(filenames))
@@ -142,18 +155,38 @@ class FreqDiscordClient(discord.Client):
                     body = f'[Operator group message: {parsed.recipient}; addressed to: {", ".join(recipients)}]\n\n' + body
                 await self._deliver_agent(recipient, body)
                 delivered.append(recipient)
+                try:
+                    after = await self._agent_attention(recipient)
+                except ConnectorError:
+                    # Delivery already happened. Never report this as a
+                    # before-delivery refusal or invite a blind replay.
+                    warnings.append(f'{recipient}: the message was sent to its pane, but follow-up pane status '
+                                    'is unavailable. Inspect its session and inbox before resending.')
+                    after = None
+                if attention == 'login_warning' or after in ('login_required', 'login_warning'):
+                    warnings.append(f'{recipient} shows a token/authentication error. The message was sent to its pane, '
+                                    'but this does not confirm that the agent can respond. Run ai-box login. '
+                                    'Check the agent and its inbox before resending; no automatic replay.')
+                elif after in ('setup_required', 'unavailable', 'unknown'):
+                    warnings.append(f'{recipient}: the message was sent to its pane, which now needs terminal attention. '
+                                    f'Run {recipient}-connect and inspect its inbox before resending.')
             except (ConnectorError, OSError) as error:
                 if not is_group:
                     raise
                 # A nonzero exit can follow a paste/Enter: never automatically
                 # retry. Continue the original attempt for other members only.
-                failed.append(recipient)
+                failed.append(recipient + (': ' + error.detail if isinstance(error, ConnectorError) else ': local error'))
                 LOG.warning('group delivery %s member %s failed: %s', message.id, recipient, type(error).__name__)
         if failed:
             raise ConnectorError('group delivery',
                 f'Group {parsed.recipient}. Delivered to session: {", ".join(delivered) or "none"}. '
                 f'Failed or uncertain: {", ".join(failed)}. '
                 'Delivery is not acknowledgement. Do not resend the whole group message blindly.')
+        return warnings
+
+    async def _agent_attention(self, recipient):
+        """Deployments may supply a read-only pane check through their broker."""
+        return None
 
     async def _deliver_agent(self, recipient, body):
         try:
@@ -186,16 +219,16 @@ class FreqDiscordClient(discord.Client):
                 detail,
             )
 
-    async def _show_failure(self, message: discord.Message, error: ConnectorError) -> None:
+    async def _show_failure(self, message: discord.Message, error: ConnectorError, warning=False) -> None:
         try:
-            await message.add_reaction(FAILURE_REACTION)
+            await message.add_reaction('⚠️' if warning else FAILURE_REACTION)
         except discord.HTTPException:
             LOG.exception("could not add failure reaction to message %s", message.id)
         detail = error.detail[:3500]
         embed = discord.Embed(
-            title="DELIVERY FAILED",
+            title="AGENT NEEDS ATTENTION" if warning else "AGENT NEEDS SIGN-IN" if error.stage == 'authentication required' else "DELIVERY FAILED",
             description=detail,
-            colour=ERROR_COLOR,
+            colour=0xE5A53B if warning else ERROR_COLOR,
             timestamp=datetime.now(timezone.utc),
         )
         embed.add_field(name="Failed stage", value=error.stage, inline=False)

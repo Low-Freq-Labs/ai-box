@@ -42,7 +42,50 @@ def run(argv, timeout=30):
         os.killpg(process.pid, signal.SIGKILL)
         process.communicate()
         raise ValueError('Lifecycle timed out; outcome uncertain. Check /agents before retrying.')
-    return process.returncode, output.decode(errors='replace')[:3000]
+    return process.returncode, output.decode(errors='replace')[:16000]
+
+
+def classify_screen(screen):
+    """Return only a fixed status. Never expose terminal text or device codes.
+
+    Only explicit runtime dialogs/errors count; prose about login and prompt
+    suggestions must not prevent delivery. A token error with a chat prompt is
+    a warning: the next turn can recover after external reauthentication.
+    """
+    screen = re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', screen)
+    lines = screen.splitlines()
+    outside_input = '\n'.join(line for line in lines
+                              if not re.match(r'^\s*[›❯](?:\s|$)', line))
+    if (re.search(r'(?im)^\s*(?:[›❯]\s*)?\d+[.)]\s+(?:Sign in with ChatGPT|Sign in with an API key|Use an API key)', screen)
+            or re.search(r'(?im)^\s*(?:To sign in,|Waiting for (?:authentication|authorization)|Please sign in to (?:Codex|Claude))', outside_input)
+            or (re.search(r'(?i)(?:auth\.openai\.com|chatgpt\.com/(?:device|auth))', outside_input)
+                and re.search(r'(?i)(?:enter|device|one.time).{0,30}code', outside_input))):
+        return 'login_required'
+    if re.search(r'(?im)^\s*(?:[■•!✘]\s*)?(?:ERROR:\s*)?(?:Your access token could not be refreshed|Token refresh failed:|Failed to refresh (?:the )?(?:access |authentication )?token|Authentication failed[.:])', outside_input):
+        return 'login_warning'
+    if (re.search(r'(?im)^\s*(?:[›❯]\s*)?\d+[.)]\s+(?:Yes, I trust|Trust this|Update now|Skip until next version)', screen)
+            or re.search(r'(?im)^\s*(?:Do you trust (?:the|this)|Press enter to continue)', outside_input)):
+        return 'setup_required'
+    return 'running'
+
+
+def inspect_agent(agent, tmux_root):
+    current = status(agent, tmux_root)
+    if current != 'running':
+        return current
+    socket_path = str(Path(tmux_root) / ('agent-' + agent))
+    code, pane = run(['/usr/bin/tmux', '-S', socket_path, 'display-message', '-p',
+                      '-t', agent + ':agent.0', '#{pane_dead}|#{@freq_delivery_pane}'], 2)
+    if code or pane.strip() not in ('0|0', '0|1'):
+        return 'unknown'
+    code, screen = run(['/usr/bin/tmux', '-S', socket_path, 'capture-pane', '-p',
+                        '-t', agent + ':agent.0'], 2)
+    if code:
+        return 'unknown'
+    state = classify_screen(screen)
+    if pane.strip() == '0|0' and state == 'running':
+        return 'unavailable'
+    return state
 
 
 def agents():
@@ -69,7 +112,7 @@ def status(agent, tmux_root):
 
 
 def handle(request):
-    if not isinstance(request, dict) or request.get('action') not in ('list', 'start', 'stop'):
+    if not isinstance(request, dict) or request.get('action') not in ('list', 'inspect', 'start', 'stop'):
         raise ValueError('Unsupported action')
     action = request['action']
     if set(request) != ({'action'} if action == 'list' else {'action', 'agent'}):
@@ -77,10 +120,13 @@ def handle(request):
     names = agents()
     tmux_root = settings('/etc/freq-ai-setup/coms.conf')['FREQ_COMS_TMUX_DIR']
     if action == 'list':
-        return {'ok': True, 'agents': {name: status(name, tmux_root) for name in names}}
+        return {'ok': True, 'agents': {name: status(name, tmux_root) for name in names},
+                'attention': {name: inspect_agent(name, tmux_root) for name in names}}
     agent = request['agent']
     if not isinstance(agent, str) or agent not in names:
         raise ValueError('Unknown registered agent')
+    if action == 'inspect':
+        return {'ok': True, 'state': inspect_agent(agent, tmux_root)}
     current = status(agent, tmux_root)
     expected = 'stopped' if action == 'start' else 'running'
     if current != expected:

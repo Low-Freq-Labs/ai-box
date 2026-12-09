@@ -71,6 +71,14 @@ Successful delivery adds `✅` to Sonny's Discord message. Failure adds `🚫`
 and replies with one red embed naming the exact failed stage. The connector
 does not automatically retry an inbound message.
 
+The configured connector checks pane readiness through its authenticated local
+control broker before delivery. Sign-in/setup dialogs are not pasted into.
+An explicit sign-in dialog names `ai-box login` in the failure card. A visible
+token-refresh error gets `⚠️` and an attention card after one delivery, allowing
+the next turn to recover without claiming the agent can respond. `/agents`
+includes these attention states. These are bounded visible-state checks, not
+provider validation or agent acknowledgement. See [agent login](../../docs/AGENT-LOGIN.md).
+
 ## Agent replies
 
 Agents use their existing command:

@@ -8,6 +8,7 @@ import tempfile
 import subprocess
 import types
 import unittest
+from unittest.mock import AsyncMock
 
 
 try:
@@ -21,6 +22,7 @@ sys.path.insert(0, str(ROOT))
 
 from freq_discord_bot import FreqDiscordClient  # noqa: E402
 from freq_discord_core import ConnectorConfig  # noqa: E402
+from freq_discord_core import ConnectorError  # noqa: E402
 
 
 PNG = b"\x89PNG\r\n\x1a\nclipboard-picture"
@@ -172,6 +174,55 @@ class DiscordBotTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(embed.title, "DELIVERY FAILED")
         self.assertIn("unknown agent", embed.description)
         self.assertFalse(self.log.exists())
+
+    async def test_login_dialog_is_never_pasted_into_or_marked_delivered(self):
+        self.client._agent_attention = AsyncMock(return_value='login_required')
+        message = FakeMessage('chris hello', [], self.config.sonny_user_id,
+                              self.config.guild_id, self.config.channel_id, 1545551228484849740)
+        await self.client.on_message(message)
+        self.assertFalse(self.log.exists())
+        self.assertEqual(message.reactions, ['🚫'])
+        card = message.replies[0]['embed']
+        self.assertEqual(card.title, 'AGENT NEEDS SIGN-IN')
+        self.assertIn('ai-box login', card.description)
+        self.assertIn('No pane delivery was attempted', card.description)
+
+    async def test_token_error_warns_after_one_delivery_without_a_green_check(self):
+        self.client._agent_attention = AsyncMock(return_value='login_warning')
+        message = FakeMessage('chris hello', [], self.config.sonny_user_id,
+                              self.config.guild_id, self.config.channel_id, 1545551228484849741)
+        await self.client.on_message(message)
+        self.assertEqual(json.loads(self.log.read_text()), ['chris', 'hello'])
+        self.assertEqual(message.reactions, ['⚠️'])
+        self.assertIn('message was sent to its pane', message.replies[0]['embed'].description)
+        self.assertIn('before resending', message.replies[0]['embed'].description)
+
+    async def test_new_auth_error_after_delivery_does_not_get_a_green_check(self):
+        self.client._agent_attention = AsyncMock(side_effect=['running', 'login_warning'])
+        message = FakeMessage('chris hello', [], self.config.sonny_user_id,
+                              self.config.guild_id, self.config.channel_id, 1545551228484849743)
+        await self.client.on_message(message)
+        self.assertTrue(self.log.exists())
+        self.assertEqual(message.reactions, ['⚠️'])
+        self.assertIn('ai-box login', message.replies[0]['embed'].description)
+
+    async def test_inspection_failure_after_delivery_does_not_claim_no_delivery(self):
+        self.client._agent_attention = AsyncMock(side_effect=['running', ConnectorError('agent status', 'No pane delivery was attempted')])
+        message = FakeMessage('chris hello', [], self.config.sonny_user_id,
+                              self.config.guild_id, self.config.channel_id, 1545551228484849744)
+        await self.client.on_message(message)
+        self.assertTrue(self.log.exists())
+        self.assertEqual(message.reactions, ['⚠️'])
+        self.assertIn('message was sent', message.replies[0]['embed'].description)
+        self.assertNotIn('No pane delivery', message.replies[0]['embed'].description)
+
+    async def test_setup_dialog_is_never_submitted(self):
+        self.client._agent_attention = AsyncMock(return_value='setup_required')
+        message = FakeMessage('chris hello', [], self.config.sonny_user_id,
+                              self.config.guild_id, self.config.channel_id, 1545551228484849742)
+        await self.client.on_message(message)
+        self.assertFalse(self.log.exists())
+        self.assertIn('chris-connect', message.replies[0]['embed'].description)
 
     async def test_agent_reply_uses_sender_color_and_disables_mentions(self):
         channel = FakeChannel()

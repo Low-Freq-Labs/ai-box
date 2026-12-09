@@ -159,7 +159,7 @@ class ConnectorTests(unittest.IsolatedAsyncioTestCase):
         event = SimpleNamespace(author=SimpleNamespace(id=0, bot=False),
                                 guild=SimpleNamespace(id=456), channel=SimpleNamespace(id=789),
                                 id=111, add_reaction=AsyncMock())
-        client._deliver_inbound = AsyncMock()
+        client._deliver_inbound = AsyncMock(return_value=[])
         await client.on_message(event)
         client._deliver_inbound.assert_not_awaited()
         event.author.id = 123

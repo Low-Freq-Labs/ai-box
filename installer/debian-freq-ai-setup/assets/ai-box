@@ -1,0 +1,3 @@
+#!/bin/bash
+# One operator entry point; protected credentials stay with each agent.
+exec sudo -- /usr/local/libexec/freq-ai-setup/ai-box "$@"

@@ -51,6 +51,9 @@ level-set
 level-set --dry-run
 
 # Agent lifecycle
+ai-box status  # All registered agents: safe local login and pane status
+ai-box login   # One operator workflow for agents that need sign-in
+ai-box login <agent>  # Explicitly refresh one agent, preserving its session
 <agent>-start
 <agent>-connect
 <agent>-login  # Codex device login in tmux; active agent sessions are preserved

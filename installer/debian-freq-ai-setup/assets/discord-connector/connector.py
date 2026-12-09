@@ -114,6 +114,17 @@ class Connector(FreqDiscordClient):
                 await writer.wait_closed()
         return await asyncio.wait_for(exchange(), 35)
 
+    async def _agent_attention(self, recipient):
+        try:
+            result = await asyncio.wait_for(self.control('inspect', recipient), 8)
+        except (OSError, ValueError, asyncio.TimeoutError) as error:
+            raise ConnectorError('agent status', 'Cannot check the agent pane. No pane delivery was attempted; '
+                                 'inspect /agents and the operator terminal before retrying.') from error
+        states = ('running', 'stopped', 'login_required', 'login_warning', 'setup_required', 'unavailable', 'unknown')
+        if not isinstance(result, dict) or not result.get('ok') or result.get('state') not in states:
+            raise ConnectorError('agent status', 'Agent pane status is unavailable. No pane delivery was attempted.')
+        return result['state']
+
     async def on_interaction(self, interaction):
         # CommandTree handles dispatch; this hook records no payload or token.
         print(f'DISCORD_INTERACTION type={interaction.type.value} authorized={authorized(self.site, interaction)}', flush=True)
@@ -186,7 +197,9 @@ class Connector(FreqDiscordClient):
                 result = await self.control(action, agent)
             self.control_cache = (0.0, {})
             if action == 'list' and result.get('ok'):
-                lines = [f"{'✅' if state == 'running' else '🚫' if state == 'stopped' else '⚠️'} **{name}** — {state}"
+                attention = result.get('attention', {})
+                lines = [f"{'⚠️' if attention.get(name) in ('login_required', 'login_warning', 'setup_required', 'unavailable', 'unknown') else '✅' if state == 'running' else '🚫' if state == 'stopped' else '⚠️'} **{name}** — {state}"
+                         + (f"; {attention[name].replace('_', ' ')}" if attention.get(name) not in (None, 'running', 'stopped') else '')
                          for name, state in result['agents'].items()]
                 pages, page = [], ''
                 for line in lines:

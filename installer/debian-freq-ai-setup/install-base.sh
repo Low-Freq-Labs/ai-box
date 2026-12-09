@@ -76,6 +76,7 @@ readonly master_public_key
     && -f $assets/shared-git \
     && -f $assets/wrap-up-state && -f $assets/wrap-up/SKILL.md \
     && -f $assets/agent-startup-notify && -f $assets/agent-device-login \
+    && -f $assets/ai-box && -f $assets/ai-box-login && -f $assets/agent-login.md \
     && -f $assets/agent-autostart && -f $assets/freq-agent@.service && -f $assets/agent-startup-message.md \
     && -f $assets/wrap-up/agents/openai.yaml \
     && -f $assets/update-managed-tools && -f $assets/retire-agent-data \
@@ -151,6 +152,7 @@ for target in \
     "$requested_master_home/.tmux.conf" "$requested_master_home/tools/create-agent" \
     "$requested_master_home/tools/update-agent" \
     /usr/local/share/freq-ai-setup/update-agent.md \
+    /usr/local/bin/ai-box /usr/local/libexec/freq-ai-setup/ai-box \
     "$requested_master_home/tools/delete-agent" \
     "$requested_master_home/tools/agent-groups" \
     "$requested_master_home/tools/level-set" \
@@ -352,6 +354,14 @@ install -o "$master" -g "$master_group" -m 0644 "$assets/cmd-list" "$master_home
 install -o root -g root -m 0644 "$assets/agent-lifecycle.template" /usr/local/share/freq-ai-setup/agent-lifecycle.template
 install -o root -g root -m 0755 "$assets/agent-startup-notify" /usr/local/libexec/freq-ai-setup/agent-startup-notify
 install -o root -g root -m 0755 "$assets/agent-device-login" /usr/local/libexec/freq-ai-setup/agent-device-login
+install -o root -g root -m 0755 "$assets/ai-box-login" /usr/local/libexec/freq-ai-setup/ai-box
+install -o root -g root -m 0644 "$assets/agent-login.md" /usr/local/share/freq-ai-setup/agent-login.md
+if [[ -e /usr/local/bin/ai-box || -L /usr/local/bin/ai-box ]]; then
+    [[ -f /usr/local/bin/ai-box && ! -L /usr/local/bin/ai-box ]] \
+        && grep -Fq 'One operator entry point; protected credentials stay with each agent.' /usr/local/bin/ai-box \
+        || { echo 'Refusing to replace an unrelated ai-box command.' >&2; exit 1; }
+fi
+install -o root -g root -m 0755 "$assets/ai-box" /usr/local/bin/ai-box
 install -o root -g root -m 0755 "$assets/agent-autostart" /usr/local/libexec/freq-ai-setup/agent-autostart
 install -o root -g root -m 0644 "$assets/freq-agent@.service" /etc/systemd/system/freq-agent@.service
 install -o root -g root -m 0644 "$assets/agent-startup-message.md" /usr/local/share/freq-ai-setup/agent-startup-message.md
