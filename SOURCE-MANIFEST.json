@@ -607,8 +607,8 @@
     },
     {
       "path": "components/discord-connector/test_login_workflow.py",
-      "sha256": "28b19a183102e139becd9c8a4e0e3e7e6d0f5a1494e8dda11a8527c760312ad0",
-      "bytes": 6186
+      "sha256": "9a8b391be1e1ac86024cd07128cb02263963aaec68930bad15d4a6b066e16b6a",
+      "bytes": 6292
     },
     {
       "path": "components/discord-connector/tests/test_attachments.py",
@@ -1467,8 +1467,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/discord-connector/test_login_workflow.py",
-      "sha256": "28b19a183102e139becd9c8a4e0e3e7e6d0f5a1494e8dda11a8527c760312ad0",
-      "bytes": 6186
+      "sha256": "9a8b391be1e1ac86024cd07128cb02263963aaec68930bad15d4a6b066e16b6a",
+      "bytes": 6292
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/discord-connector/tests/test_attachments.py",

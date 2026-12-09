@@ -14,7 +14,10 @@ from unittest.mock import patch
 import agent_control as control
 
 ROOT = Path(__file__).resolve().parents[2]
-loader = importlib.machinery.SourceFileLoader('login_workflow', str(ROOT / 'installer/debian-freq-ai-setup/assets/ai-box-login'))
+ASSET = Path(__file__).resolve().parent.parent / 'ai-box-login'
+if not ASSET.is_file():
+    ASSET = ROOT / 'installer/debian-freq-ai-setup/assets/ai-box-login'
+loader = importlib.machinery.SourceFileLoader('login_workflow', str(ASSET))
 spec = importlib.util.spec_from_loader(loader.name, loader)
 login = importlib.util.module_from_spec(spec)
 loader.exec_module(login)
