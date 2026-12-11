@@ -26,3 +26,13 @@ The portable APT manifest intentionally includes cron for own-user scheduling ev
 Managed planning retains the exactly qualified Semgrep release and records a hold when a newer release has not received local dependency/security qualification. It never silently drops the compatibility policy. An installed release newer than its policy or unavailable qualified selection refuses planning. All audits remain enforced.
 
 The current accepted managed release refreshes the Semgrep lock to cryptography 51.0.1, idna 3.21, pydantic-settings 2.16.4 and uvicorn 0.56.0, and the web QA lock to tldts-core/tldts-icann 7.6.6 and yargs 18.2.1. The exact Semgrep 1.188.0/MCP 1.30.0/wcmatch 11.2 policy remains enforced. Native dependency audits and ordinary-user tool acceptance accompany these inputs; package-source parity alone does not establish a host reboot.
+
+## Public shared CLI package permissions
+
+The AI package installer and generated shared-tool updater set umask022 before
+writing public vendor code. Their private temporary cache directories remain
+protected by mktemp. Preserve this boundary when invoking the updater from a
+root environment with a more restrictive mask: ordinary agent accounts must be
+able to execute the shared vendor tools after an update. Site schedules may
+add maintenance locking and ordinary-user post-update checks; personal routing,
+keys and fleet-specific policies stay outside this public source tree.

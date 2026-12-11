@@ -1,9 +1,9 @@
 {
-  "snapshot": "ai-box-sync-20261209-r1",
+  "snapshot": "ai-box-sync-20261210-r1",
   "scope": "Maintained AI-Box infrastructure and portable installer only. Runtime credentials, site-specific grants, live board/messages/session data, private homes and project applications excluded.",
   "original_bundle_sha256": "7a3a6b4a360ab5e677b35135fe53056d6fd3701422db3e1d4debac75914c4142",
   "initial_public_commit": "41927c96f5c064de61cba095c312ced1f2dd69de",
-  "previous_source_commit": "f68ceca8ff02b96a2296f140a9e7deb27ad68e78",
+  "previous_source_commit": "901acc93e495ef2b2c73cd10f3e73a66c7a1598f",
   "files": [
     {
       "path": "README.md",
@@ -642,8 +642,8 @@
     },
     {
       "path": "docs/SOURCE-MAINTENANCE.md",
-      "sha256": "5f7b794711293a2f5aa66a1e1eaa3f175c2c8e037a9d5bf99ed2582af324646c",
-      "bytes": 5017
+      "sha256": "15cdd21924737b02577b76439354cdc8beb9d35ecbe642cbf471626f7aff2abc",
+      "bytes": 5599
     },
     {
       "path": "docs/installed-templates/agent-autostart",
@@ -712,8 +712,8 @@
     },
     {
       "path": "installer/QUALIFICATION.md",
-      "sha256": "74a38306ac0583241c7d446be3c66e5660c0644d2f926a74644117cd0948c515",
-      "bytes": 5636
+      "sha256": "54254fa3e93d508a53f4e33b44e520f10eee63b200c4768549981dd9ff82dd04",
+      "bytes": 6931
     },
     {
       "path": "installer/build-installer.py",
@@ -792,8 +792,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/ai-packages-install",
-      "sha256": "afbf4a94ea9d88fd962b1c218af23b0e22f5363b584325f34fd8636fab9c598d",
-      "bytes": 14531
+      "sha256": "3a3d0bb2b6a8f171431827b8ac837716d30522b7a0a7c49df1c53289c650f98a",
+      "bytes": 14700
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/board-behavior/AGENTS.board.md",

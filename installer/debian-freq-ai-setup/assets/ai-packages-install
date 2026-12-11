@@ -1,5 +1,7 @@
 #!/bin/bash
 set -euo pipefail
+# Public shared toolchain files must be usable by ordinary agent accounts.
+umask 022
 
 readonly site_config=/etc/freq-ai-setup/site.conf
 [[ -f $site_config && ! -L $site_config \
@@ -135,6 +137,8 @@ updater_tmp="$(mktemp /usr/local/libexec/freq-ai-setup/.shared-tool-updater.XXXX
 cat >"$updater_tmp" <<'UPDATER'
 #!/bin/bash
 set -euo pipefail
+# Shared vendor executables must remain readable by ordinary agent users.
+umask 022
 
 readonly node_root="$(readlink -f /opt/freq-agents/toolchain/node-current)"
 readonly npm_bin="$node_root/bin/npm"

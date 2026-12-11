@@ -1,3 +1,24 @@
+# Installer qualification — ai-box-sync-20261210-r1
+
+Shared CLI installation and the generated native shared-tool updater now set
+umask022 explicitly. A restrictive calling environment previously made public
+vendor package files inaccessible to ordinary agent accounts. Native execution
+of the repaired updater under inherited0077 was observed with0022; its actual
+registry check and ordinary-user Codex/Claude version commands passed. Private
+runtime download/cache directories still use native mktemp protection. No vendor
+application code, account, authentication file or running agent was changed.
+
+The installer asset and deployed updater helper have exact source parity. Shell
+syntax, maintained-source hashes, deterministic builds, embedded source hashes,
+redacted public tree/history scans and actual release downloads accompany this
+publication. Fleet-specific update schedules and storage guards remain private
+site configuration and are not added to the portable installer.
+
+This release does not qualify a fresh-machine installation, a forced new vendor
+package install under the repaired mask, a new host reboot, real provider calls
+or application behavior. The live installer was not replayed. Earlier package,
+login and boot qualifications remain in the prior revisions below.
+
 # Installer qualification — ai-box-sync-20261209-r1
 
 This revision synchronizes the installer with the accepted deployed developer
