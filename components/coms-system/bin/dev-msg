@@ -91,9 +91,25 @@ print(d["source"]); print(d["label"])
 elif [ "$#" -eq 2 ] && [ "$1" = --startup ]; then
     recipient=$2
     [ "$recipient" = "$sender" ] || fail 'STARTUP FAILED: startup messages are self-only'
+    [[ "$recipient" =~ ^[a-z][a-z0-9-]{0,31}$ ]] \
+        || fail 'STARTUP FAILED: invalid startup account'
     message_source=/usr/local/share/freq-ai-setup/agent-startup-message.md
+    startup_custom=0
+    policy_dir=/etc/freq-ai-setup/startup.d
+    if [ -e "$policy_dir" ] || [ -L "$policy_dir" ]; then
+        [ -d "$policy_dir" ] && [ ! -L "$policy_dir" ] \
+            && [ "$(/usr/bin/stat -c '%U:%G:%a' "$policy_dir")" = root:root:755 ] \
+            || fail 'STARTUP FAILED: unsafe startup policy directory'
+        policy_source="$policy_dir/$recipient.md"
+        if [ -e "$policy_source" ] || [ -L "$policy_source" ]; then
+            message_source=$policy_source
+            startup_custom=1
+        fi
+    fi
     [ -f "$message_source" ] && [ ! -L "$message_source" ] \
         && [ "$(/usr/bin/stat -c '%U:%G:%a' "$message_source")" = root:root:644 ] \
+        && [ "$(/usr/bin/stat -c '%h' "$message_source")" = 1 ] \
+        && [ "$(/usr/bin/stat -c '%s' "$message_source")" -le 32768 ] \
         || fail 'STARTUP FAILED: safe startup instructions are unavailable'
     full_message=$(<"$message_source")
     title='Session startup'
@@ -208,7 +224,11 @@ else
 fi
 payload+="  → dev-read $filename"
 if [ "$startup" -eq 1 ]; then
-    payload+=$'\n  → Verify the handoff, send your priorities to the operator via Discord, and ask before proceeding.'
+    if [ "$startup_custom" -eq 1 ]; then
+        payload+=$'\n  → Verify the handoff and follow the operator-configured startup instructions.'
+    else
+        payload+=$'\n  → Verify the handoff, send your priorities to the operator via Discord, and ask before proceeding.'
+    fi
 fi
 payload_bytes=$(printf '%s' "$payload" | /usr/bin/wc -c)
 [ "$payload_bytes" -le 512 ] \

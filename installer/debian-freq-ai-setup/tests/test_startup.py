@@ -30,9 +30,11 @@ class StartupComsTests(DevMsgTests):
         (self.root / 'bin').mkdir(exist_ok=True)
         (self.root / 'lib').mkdir(exist_ok=True)
         (self.root / 'lib/freq_coms_receipts.py').write_bytes((ROOT / 'assets/coms-system/lib/freq_coms_receipts.py').read_bytes())
+        self.policy_dir = self.root / 'startup.d'
         self.command = self.root / 'bin/dev-msg'
         self.command.write_text((ROOT / 'assets/coms-system/bin/dev-msg').read_text().replace(
-            '/usr/local/share/freq-ai-setup/agent-startup-message.md', str(self.source)))
+            '/usr/local/share/freq-ai-setup/agent-startup-message.md', str(self.source)).replace(
+            '/etc/freq-ai-setup/startup.d', str(self.policy_dir)))
         self.command.chmod(0o755)
 
     def invoke(self, sender='jarvis'):
@@ -61,6 +63,73 @@ class StartupComsTests(DevMsgTests):
 
     def test_startup_rejects_unsafe_source(self):
         self.source.chmod(0o666)
+        self.assertNotEqual(self.invoke().returncode, 0)
+        self.assertFalse(list(self.jarvis_inbox.glob('*.md')))
+
+
+    def make_policy(self, name='jarvis'):
+        self.policy_dir.mkdir(mode=0o755)
+        source = self.policy_dir / (name + '.md')
+        source.write_text('Operator-selected startup: verify current authority and continue authorized work.')
+        source.chmod(0o644)
+        return source
+
+    @unittest.skipUnless(os.geteuid() == 0, 'root-owned fixture')
+    def test_root_owned_account_policy_and_matching_notification(self):
+        source = self.make_policy()
+        result = self.invoke()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        message, = self.jarvis_inbox.glob('*.md')
+        self.assertEqual(message.read_text(), source.read_text())
+        payload = next(c['stdin'] for c in self.calls() if c['command'] == 'load-buffer')
+        self.assertIn('follow the operator-configured startup instructions', payload)
+        self.assertNotIn('ask before proceeding', payload)
+        self.assertLessEqual(len(payload.encode()), 512)
+
+    @unittest.skipUnless(os.geteuid() == 0, 'root-owned fixture')
+    def test_peer_policy_does_not_change_default_pause(self):
+        self.make_policy('other')
+        result = self.invoke()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        message, = self.jarvis_inbox.glob('*.md')
+        self.assertEqual(message.read_text(), self.source.read_text().rstrip('\n'))
+        payload = next(c['stdin'] for c in self.calls() if c['command'] == 'load-buffer')
+        self.assertIn('ask before proceeding', payload)
+
+    @unittest.skipUnless(os.geteuid() == 0, 'root-owned fixture')
+    def test_unsafe_account_policy_fails_before_storage(self):
+        self.make_policy().chmod(0o666)
+        self.assertNotEqual(self.invoke().returncode, 0)
+        self.assertFalse(list(self.jarvis_inbox.glob('*.md')))
+        self.assertFalse(self.calls())
+
+    @unittest.skipUnless(os.geteuid() == 0, 'root-owned fixture')
+    def test_symlink_account_policy_fails_before_storage(self):
+        source = self.make_policy(); source.unlink(); source.symlink_to(self.source)
+        self.assertNotEqual(self.invoke().returncode, 0)
+        self.assertFalse(list(self.jarvis_inbox.glob('*.md')))
+
+    @unittest.skipUnless(os.geteuid() == 0, 'root-owned fixture')
+    def test_hardlinked_account_policy_fails_before_storage(self):
+        source = self.make_policy(); source.unlink(); os.link(self.source, source)
+        self.assertNotEqual(self.invoke().returncode, 0)
+        self.assertFalse(list(self.jarvis_inbox.glob('*.md')))
+
+    @unittest.skipUnless(os.geteuid() == 0, 'root-owned fixture')
+    def test_unsafe_policy_directory_fails_closed(self):
+        self.make_policy(); self.policy_dir.chmod(0o777)
+        self.assertNotEqual(self.invoke().returncode, 0)
+        self.assertFalse(list(self.jarvis_inbox.glob('*.md')))
+
+    @unittest.skipUnless(os.geteuid() == 0, 'root-owned fixture')
+    def test_symlink_policy_directory_fails_closed(self):
+        self.policy_dir.symlink_to(self.root)
+        self.assertNotEqual(self.invoke().returncode, 0)
+        self.assertFalse(list(self.jarvis_inbox.glob('*.md')))
+
+    @unittest.skipUnless(os.geteuid() == 0, 'root-owned fixture')
+    def test_oversized_account_policy_fails_before_storage(self):
+        self.make_policy().write_text('x' * 32769)
         self.assertNotEqual(self.invoke().returncode, 0)
         self.assertFalse(list(self.jarvis_inbox.glob('*.md')))
 

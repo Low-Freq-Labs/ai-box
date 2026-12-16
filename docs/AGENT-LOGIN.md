@@ -58,3 +58,21 @@ acknowledgement. No inbound message is replayed automatically.
 The existing `<agent>-login` and `<agent>-connect` commands remain available.
 The configured operator or root can run the coordinator; it gives agents no
 additional host or credential access.
+
+## Operator-selected startup instructions
+
+The normal startup message keeps its read-only orientation and explicit operator
+pause. An operator may select account-specific startup text in the optional
+`/etc/freq-ai-setup/startup.d/<agent>.md`. The directory must be root:root0755;
+the file must be root:root0644, regular, non-symlink, single-link and at most
+32768bytes. An unsafe directory or selected file refuses before message storage.
+An absent account file retains the normal default. Selection is self-only and
+ignores caller environment overrides. The compact notification directs the agent
+to the selected instructions instead of imposing the default pause text.
+
+A selected policy may honor existing operator-authorized autonomous work while
+requiring current handoff, board and authority checks. It grants no new privilege
+or project scope, and never revokes a specific operator pause. Configure only
+accounts the operator selected; the installer ships no account overrides. Local
+policies and their operator approval evidence are site state excluded from public
+source. Default startup pauses for other accounts remain intact.

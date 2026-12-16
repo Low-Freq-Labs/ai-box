@@ -1,3 +1,35 @@
+# Installer qualification — ai-box-sync-20261215-r1
+
+Startup messaging now supports an optional operator-owned instruction file for a
+single account. The ordinary read-only orientation and fresh startup pause remain
+the default. A selected account can instead honor existing authorized autonomous
+work after verifying its handoff; this configuration grants no new authority or
+privilege and cannot revoke a specific operator pause.
+
+The directory is root:root0755; a selected file must be root:root0644, regular,
+non-symlink, single-link and at most32768bytes. Unsafe selections fail before
+message storage. Selection is self-only and no caller-controlled source override
+is added. The compact notification follows the selected instructions rather than
+contradicting them with a mandatory default pause. No account policy is shipped
+in the installer or published source.
+
+Fifty-four offline startup/comms tests passed in private mount/PID/network
+namespaces with a read-only host root and temporary fixture filesystem. Checks
+cover account selection, unchanged peer/default pause, unsafe directory/file,
+symlink/hardlink/size refusal, ordinary message/receipt behavior, bounded prompt
+recognition and real fixture tmux delivery/readback. Native acceptance checks the
+actual installed executable and stored message body, not only a notification
+label. One deployment initially updated only the maintained installed copy;
+actual-entrypoint verification found the second executable copy and corrected it
+without replaying or rewriting the earlier stored message.
+
+Component/installer copies and operator documentation match. Maintained hashes,
+two deterministic builds, all embedded hashes, redacted tree/history scans and
+actual release-download comparisons accompany publication. Site-specific policy,
+authorization evidence, accounts and credentials remain excluded. No full live
+installer replay, new reboot, fresh-machine installation, future provider session
+or application/book acceptance is established by this system change.
+
 # Installer qualification — ai-box-sync-20261210-r1
 
 Shared CLI installation and the generated native shared-tool updater now set
