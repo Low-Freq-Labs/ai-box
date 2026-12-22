@@ -221,18 +221,24 @@ class Connector(FreqDiscordClient):
                 if not result.get('ok'):
                     return []
                 self.control_cache = (now, result['agents'])
+            excluded = {'team', *load_groups(self.config.groups_path)}
             return [app_commands.Choice(name=name, value=name)
                     for name, value in self.control_cache[1].items()
-                    if name != 'team' and value == state and current.lower() in name][:25]
+                    if name not in excluded and value == state and current.lower() in name][:25]
         except (OSError, ValueError, asyncio.TimeoutError):
             return []
 
-    async def control_team(self, action):
-        """Expand an explicitly typed target through the existing lifecycle bridge."""
+    async def control_group(self, action, group):
+        """Expand one selected group through the existing lifecycle bridge."""
         if action not in ('start', 'stop'):
             raise ValueError('Unsupported team action')
-        if self.bound_agent and not self.fleet_controls:
-            return {'ok': False, 'message': f'This bot handles only {self.bound_agent}; use its agent name.'}
+        if not (self.control_only and self.fleet_controls):
+            return {'ok': False, 'message': 'Group controls belong to the separate control bot.'}
+        if not isinstance(group, str):
+            return {'ok': False, 'message': 'Choose a registered group.'}
+        groups = load_groups(self.config.groups_path)
+        if group != 'team' and group not in groups:
+            return {'ok': False, 'message': 'Unknown group. No lifecycle actions submitted.'}
         listed = await self.control('list')
         if not isinstance(listed, dict):
             return {'ok': False, 'message': 'Cannot read the registered team. No lifecycle actions submitted.'}
@@ -242,13 +248,17 @@ class Connector(FreqDiscordClient):
         if any(not isinstance(name, str) or not NAME.fullmatch(name)
                or name in ('team', 'sonny', 'freq-discord') for name in agents):
             return {'ok': False, 'message': 'Invalid team roster. No lifecycle actions submitted.'}
+        selected = sorted(agents) if group == 'team' else groups[group]
+        if not selected or any(name not in agents for name in selected):
+            return {'ok': False, 'message': 'Group has no members or contains an unavailable agent. No lifecycle actions submitted.'}
         expected = 'stopped' if action == 'start' else 'running'
         target = 'running' if action == 'start' else 'stopped'
         completed = 'started' if action == 'start' else 'stopped'
         lines, ok = [], True
-        for name, state in sorted(agents.items()):
+        for name in selected:
+            state = agents[name]
             if state == target:
-                lines.append(f'{name}: already {target}.')
+                lines.append(f'{name.capitalize()} is already {target}')
                 continue
             if state != expected:
                 ok = False
@@ -259,7 +269,7 @@ class Connector(FreqDiscordClient):
                 if not isinstance(result, dict):
                     raise ValueError('Invalid lifecycle response')
                 if result.get('ok'):
-                    lines.append(f'{name}: {completed}.')
+                    lines.append(f'{completed.capitalize()} {name.capitalize()}')
                 else:
                     ok = False
                     detail = str(result.get('message', 'Lifecycle request failed.'))[:180]
@@ -269,14 +279,18 @@ class Connector(FreqDiscordClient):
                 lines.append(f'{name}: outcome uncertain; check /agents before retrying.')
         return {'ok': ok, 'message': '\n'.join(lines) or 'No registered agents.'}
 
+    async def control_team(self, action):
+        return await self.control_group(action, 'team')
+
     async def management(self, interaction, action, agent=None):
         if not authorized(self.site, interaction):
             await interaction.response.send_message('Not authorized here.', ephemeral=True)
             return
         await interaction.response.defer(ephemeral=True)
         try:
-            if agent == 'team' and action in ('start', 'stop'):
-                result = await self.control_team(action)
+            is_group = action in ('start', 'stop') and (agent == 'team' or agent in load_groups(self.config.groups_path))
+            if is_group:
+                result = await self.control_group(action, agent)
             else:
                 result = await self.control(action, agent)
             self.control_cache = (0.0, {})
@@ -296,6 +310,8 @@ class Connector(FreqDiscordClient):
                     await interaction.followup.send(embed=discord.Embed(title='Agents', description=page, colour=0xA855F7), ephemeral=True)
                 return
             output = result.get('message', 'Lifecycle request failed.')[:3500]
+            if result.get('ok') and action in ('start', 'stop') and not is_group:
+                output = f"{'Started' if action == 'start' else 'Stopped'} {agent.capitalize()}"
             embed = discord.Embed(title=('Success' if result.get('ok') else 'Unable to complete'),
                                   description=output, colour=0x36C98F if result.get('ok') else 0xD83C3E)
         except (OSError, ValueError, asyncio.TimeoutError):
@@ -305,6 +321,8 @@ class Connector(FreqDiscordClient):
 
     def define_commands(self):
         guild = discord.Object(id=self.site['guild_id'])
+        if self.bound_agent and not self.control_only:
+            return guild, ()
         @self.tree.command(name='agents', description='Show registered agents and their running state', guild=guild)
         async def agents(interaction: discord.Interaction):
             await self.management(interaction, 'list')
@@ -321,6 +339,19 @@ class Connector(FreqDiscordClient):
         async def stop_choices(interaction: discord.Interaction, current: str):
             return await self.choices(interaction, current, 'running')
         return guild, (agents, start, stop)
+
+    def retired_command(self, command):
+        name, description = command.get('name'), command.get('description')
+        if self.control_only:
+            return (name, description) in {
+                ('start-group', 'Start the members of a selected group'),
+                ('stop-group', 'Stop the members of a selected group')}
+        if self.bound_agent:
+            return (name, description) in {
+                ('agents', 'Show registered agents and their running state'),
+                ('start', 'Start a stopped agent'),
+                ('stop', 'Stop a running agent')}
+        return False
 
     async def setup_hook(self):
         if self.bound_agent and str(self.application_id) != str(self.site['application_id']):
@@ -348,7 +379,11 @@ class Connector(FreqDiscordClient):
                     raise RuntimeError('Cannot inspect previous commands')
                 previous = await response.json()
             for command in previous:
-                if (command.get('name') == 'msg'
+                if self.retired_command(command):
+                    async with session.delete(url + '/' + command['id'], headers=headers) as response:
+                        if response.status != 204:
+                            raise RuntimeError('Cannot retire obsolete lifecycle command')
+                elif (command.get('name') == 'msg'
                     and command.get('description') == 'Send a message to a development agent'
                     and [o.get('name') for o in command.get('options', [])] == ['agent', 'message']):
                     async with session.delete(url + '/' + command['id'], headers=headers) as response:

@@ -60,8 +60,8 @@ sudo update-discord --apply-staged --control-profile ai-box-control --connection
 Only this explicitly selected control profile enables `control_only`,
 `group_router` and `fleet_controls`. Setup refuses a second coordinator for the
 same operator/server/channel. It accepts named group prefixes and provides
-operator-only `/agents`, `/start` and `/stop`, including an explicitly typed
-`team` lifecycle target. It never pumps, reads, enrolls or posts an agent outbox.
+operator-only `/agents`, `/start` and `/stop`. Typed group targets are accepted
+while autocomplete lists only individual agents. It never pumps, reads, enrolls or posts an agent outbox.
 It has no agent inbox or private home. Its fleet controls use the existing narrow
 local lifecycle bridge; no shell, arbitrary path or peer Root grant is added.
 
@@ -134,3 +134,19 @@ Preserve exact program/config before-images before deployment. Recovery stops on
 the selected new profile. Keep credentials, original envelopes and receipts; never
 restore an old ledger over newer deliveries or automatically reconnect the retired
 shared identity. Do not rerun the full installer to synchronize selected files.
+
+## Lifecycle commands belong to the control bot
+
+Only the standalone control profile registers `/agents`, `/start` and `/stop`.
+Individual bot profiles provide messages and replies without their own slash
+command menus. Matching previously managed agent commands and superseded group
+commands are retired from their own application; unrelated commands are preserved.
+
+Start and stop autocomplete lists contain individual agents in the relevant
+running/stopped state. Operators may type `team` or an exact registered group
+name into that same agent field; group names are never autocomplete suggestions.
+Before the first action, all selected group members are validated against the
+actual lifecycle roster. Team resolves to that current roster. Individual
+success replies are `Started Example` or `Stopped Example`, without message IDs,
+pane details, terminal instructions or final periods. Partial failure and
+uncertainty remain visible per member; they are not automatically retried.

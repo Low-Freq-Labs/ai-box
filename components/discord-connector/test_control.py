@@ -52,12 +52,15 @@ class ControlTests(unittest.TestCase):
 class CommandTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.temp = tempfile.TemporaryDirectory()
+        self.groups = patch('connector.load_groups', return_value={})
+        self.groups.start()
         self.client = Connector(dict(user_id=1, guild_id=2, channel_id=3, coms_root=self.temp.name, outbox=self.temp.name), 'test', Path(self.temp.name))
         self.event = SimpleNamespace(user=SimpleNamespace(id=1, bot=False), guild_id=2, channel_id=3,
                                      response=SimpleNamespace(defer=AsyncMock(), send_message=AsyncMock()),
                                      followup=SimpleNamespace(send=AsyncMock()))
 
     async def asyncTearDown(self):
+        self.groups.stop()
         await self.client.close()
         self.client.db.close()
         self.temp.cleanup()
@@ -69,6 +72,11 @@ class CommandTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.client.choices(self.event, 'no-match', 'running'), [])
         self.event.user.id = 99
         self.assertEqual(await self.client.choices(self.event, '', 'running'), [])
+
+    async def test_agent_autocomplete_excludes_named_groups(self):
+        self.client.control = AsyncMock(return_value={'ok': True, 'agents': {'team': 'running', 'freq-devs': 'running', 'rick': 'running'}})
+        with patch('connector.load_groups', return_value={'freq-devs': ['rick']}):
+            self.assertEqual([c.value for c in await self.client.choices(self.event, '', 'running')], ['rick'])
 
     async def test_commands_are_exact_and_operator_restricted(self):
         _, commands = self.client.define_commands()
@@ -82,6 +90,29 @@ class CommandTests(unittest.IsolatedAsyncioTestCase):
         self.client.control.assert_not_awaited()
         await self.client.management(self.event, 'start', 'donny')
         self.client.control.assert_awaited_once_with('start', 'donny')
+
+    async def test_lifecycle_success_is_short_and_symmetric(self):
+        for action, expected in [('start', 'Started Clancy'), ('stop', 'Stopped Clancy')]:
+            self.client.control = AsyncMock(return_value={'ok': True, 'message': 'MESSAGE-ID: fixture\nStarted Clancy.\nDelivery pane: clancy:agent.0\nRun clancy-connect.'})
+            await self.client.management(self.event, action, 'clancy')
+            self.assertEqual(self.event.followup.send.call_args.kwargs['embed'].description, expected)
+
+    async def test_typed_group_uses_existing_start_stop_without_being_suggested(self):
+        self.client.control = AsyncMock()
+        self.client.control_group = AsyncMock(return_value={'ok': True, 'message': 'Stopped Rick'})
+        with patch('connector.load_groups', return_value={'freq-devs': ['rick', 'morty']}):
+            for group in ['team', 'freq-devs']:
+                await self.client.management(self.event, 'stop', group)
+        self.client.control.assert_not_awaited()
+        self.assertEqual([x.args for x in self.client.control_group.await_args_list], [('stop', 'team'), ('stop', 'freq-devs')])
+        self.assertEqual(self.event.followup.send.call_args.kwargs['embed'].description, 'Stopped Rick')
+
+    async def test_failed_lifecycle_does_not_become_success(self):
+        self.client.control = AsyncMock(return_value={'ok': False, 'message': 'Outcome uncertain; check /agents'})
+        await self.client.management(self.event, 'start', 'clancy')
+        response = self.event.followup.send.call_args.kwargs['embed']
+        self.assertEqual(response.title, 'Unable to complete')
+        self.assertIn('uncertain', response.description)
 
     async def test_agents_response_is_private(self):
         self.client.control = AsyncMock(return_value={'ok': True, 'agents': {'one': 'running', 'two': 'stopped'}})

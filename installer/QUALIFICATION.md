@@ -1,3 +1,27 @@
+# Installer qualification — ai-box-sync-20261221-discord-r4
+
+Only the standalone control profile exposes agents/start/stop slash commands.
+Individual bot profiles retire their own matching managed slash commands while
+keeping ordinary messages/replies. Superseded separate group commands are also
+retired; unrelated commands are preserved. Existing start/stop autocomplete
+shows individual agents only. Typed team or exact named-group targets work in
+the same field. All selected members are validated against the actual lifecycle
+roster before effects; team resolves to that current roster. Already-correct
+states are skipped and partial failure/uncertainty remains visible.
+
+Successful individual cards show only Started/Stopped and the agent name, with
+no message ID, pane, connect instructions or final period.110 isolated checks
+pass:69 connector/control/login/dedicated,24 core/attachment and17 unchanged
+setup/enrollment. New cases cover concise success, honest failure, hidden typed
+group targets, exact named members, stale membership refusal before effects,
+partial timeout, authorization and control-only command registration/retirement.
+
+No real agent start/stop is submitted for qualification. Only bot connections
+reload; actual gateway readiness and registered commands are verified separately.
+Operator UI and real group effects remain external tests. Maintained/embedded
+hashes, deterministic builds, redacted scans and actual release downloads are
+verified. No full live installer, fresh-machine installation or reboot is run.
+
 # Installer qualification — ai-box-sync-20261221-discord-r3
 
 Every dedicated agent profile and the standalone control bot now starts a

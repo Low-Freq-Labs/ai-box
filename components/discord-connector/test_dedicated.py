@@ -491,5 +491,63 @@ class DedicatedTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.client.pending_progress, set())
 
 
+    async def test_only_control_profile_exposes_lifecycle_commands(self):
+        control = self.make_control()
+        try:
+            _, commands = control.define_commands()
+            self.assertEqual([c.name for c in commands], ['agents', 'start', 'stop'])
+            _, agent_commands = self.client.define_commands()
+            self.assertEqual(agent_commands, ())
+            for command in commands:
+                payload = command.to_dict(control.tree)
+                self.assertTrue(self.client.retired_command(payload))
+                self.assertFalse(control.retired_command(payload))
+            self.assertTrue(control.retired_command({'name': 'start-group', 'description': 'Start the members of a selected group'}))
+            self.assertTrue(control.retired_command({'name': 'stop-group', 'description': 'Stop the members of a selected group'}))
+            self.assertFalse(self.client.retired_command({'name': 'unrelated', 'description': 'Unrelated command'}))
+        finally:
+            await control.close()
+            control.db.close()
+
+    async def test_named_group_controls_only_exact_members(self):
+        control = self.make_control()
+        control.control = AsyncMock(side_effect=[{'ok': True, 'agents': {self.sender: 'running', 'other': 'running'}}, {'ok': True, 'message': 'private native output'}])
+        try:
+            with patch('connector.load_groups', return_value={'freq-devs': ['other']}):
+                result = await control.control_group('stop', 'freq-devs')
+            self.assertTrue(result['ok'])
+            self.assertEqual([c.args for c in control.control.await_args_list], [('list',), ('stop', 'other')])
+            self.assertEqual(result['message'], 'Stopped Other')
+        finally:
+            await control.close()
+            control.db.close()
+
+    async def test_invalid_group_member_refuses_entire_group_before_effects(self):
+        control = self.make_control()
+        control.control = AsyncMock(return_value={'ok': True, 'agents': {self.sender: 'running', 'other': 'running'}})
+        try:
+            with patch('connector.load_groups', return_value={'freq-devs': ['other', 'missing']}):
+                result = await control.control_group('stop', 'freq-devs')
+            self.assertFalse(result['ok'])
+            control.control.assert_awaited_once_with('list')
+        finally:
+            await control.close()
+            control.db.close()
+
+    async def test_group_partial_failure_preserves_success_and_unknown(self):
+        control = self.make_control()
+        control.control = AsyncMock(side_effect=[{'ok': True, 'agents': {'rick': 'running', 'morty': 'running'}}, {'ok': True}, asyncio.TimeoutError()])
+        try:
+            with patch('connector.load_groups', return_value={'freq-devs': ['morty', 'rick']}):
+                result = await control.control_group('stop', 'freq-devs')
+            self.assertFalse(result['ok'])
+            self.assertIn('Stopped Morty', result['message'])
+            self.assertIn('rick: outcome uncertain', result['message'])
+            self.assertEqual(control.control.await_count, 3)
+        finally:
+            await control.close()
+            control.db.close()
+
+
 if __name__ == '__main__':
     unittest.main()
