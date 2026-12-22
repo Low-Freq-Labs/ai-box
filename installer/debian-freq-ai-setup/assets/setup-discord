@@ -15,6 +15,8 @@ import tempfile
 ROOT = Path('/opt/freq-agents')
 CONFIG = Path('/etc/freq-ai-setup/discord')
 COMS_CONFIG = Path('/etc/freq-ai-setup/coms.conf')
+AGENTS = Path('/etc/freq-ai-setup/agents.d')
+UNIT_ROOT = Path('/etc/systemd/system')
 
 
 def run(*args):
@@ -37,7 +39,7 @@ def atomic(path, data, mode, gid=0):
 
 
 def prepare():
-    for required in ('connector.py', 'freq-discord.service', 'freq_discord_core.py', 'freq_discord_bot.py',
+    for required in ('connector.py', 'freq-discord.service', 'freq-discord@.service', 'freq_discord_core.py', 'freq_discord_bot.py',
                      'agent_control.py', 'freq_groups.py', 'freq-agent-control.socket', 'freq-agent-control.service'):
         if not (ROOT / 'discord-connector' / required).is_file():
             raise RuntimeError('Discord connector source missing; run freq-ai-setup first')
@@ -59,6 +61,7 @@ def prepare():
         if GROUPS.exists() or GROUPS.is_symlink():
             save_groups(load_groups(), gid)
     run('install', '-d', '-o', 'root', '-g', 'freq-discord', '-m', '0750', str(CONFIG))
+    run('install', '-d', '-o', 'root', '-g', 'freq-discord', '-m', '0750', str(CONFIG / 'agents'))
     run('install', '-d', '-o', 'freq-discord', '-g', 'freq-discord', '-m', '0700', '/var/lib/freq-discord')
     run('install', '-d', '-o', 'root', '-g', 'freq-agents', '-m', '0750', '/var/lib/freq-agents/discord')
     run('install', '-d', '-o', 'root', '-g', 'freq-agents', '-m', '2770', '/var/lib/freq-agents/discord/outbox')
@@ -68,6 +71,8 @@ def prepare():
     run(str(venv / 'bin/pip'), 'install', '--disable-pip-version-check', 'discord.py==2.7.1')
     run('install', '-o', 'root', '-g', 'root', '-m', '0644',
         str(ROOT / 'discord-connector/freq-discord.service'), '/etc/systemd/system/freq-discord.service')
+    run('install', '-o', 'root', '-g', 'root', '-m', '0644',
+        str(ROOT / 'discord-connector/freq-discord@.service'), '/etc/systemd/system/freq-discord@.service')
     run('install', '-o', 'root', '-g', 'root', '-m', '0755',
         str(ROOT / 'discord-connector/agent_control.py'), '/usr/local/libexec/freq-agent-control')
     for unit in ('freq-agent-control.socket', 'freq-agent-control.service'):
@@ -108,9 +113,14 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument('--prepare-only', action='store_true', help='install without asking for a token or going online')
     modes.add_argument('--configure-only', action='store_true', help='change IDs/token without reinstalling the connector')
+    parser.add_argument('--agent', help='configure one registered agent with its own bot identity')
     args = parser.parse_args()
     if os.geteuid() != 0:
         os.execvp('sudo', ['sudo', '--', sys.argv[0], *sys.argv[1:]])
+    if args.agent and (not re.fullmatch(r'[a-z][a-z0-9-]{0,31}', args.agent)
+                       or args.agent in ('sonny', 'freq-discord', 'team')
+                       or not (AGENTS / (args.agent + '.conf')).is_file()):
+        raise RuntimeError('Choose one registered agent for its dedicated bot')
     if args.configure_only:
         if not CONFIG.is_dir() or not (ROOT / 'discord-venv/bin/python').is_file():
             raise RuntimeError('Discord is not prepared; run setup-discord first')
@@ -125,11 +135,22 @@ def main():
     if args.prepare_only:
         print('DISCORD_PREPARED. Run setup-discord to enter IDs and the token.')
         return
-    print('Discord setup: use Developer Mode → Copy ID for these three IDs.')
+    if args.agent and not (UNIT_ROOT / 'freq-discord@.service').is_file():
+        raise RuntimeError('Dedicated bot template missing; run setup-discord --prepare-only first')
+    if args.agent:
+        run('install', '-d', '-o', 'root', '-g', 'freq-discord', '-m', '0750', str(CONFIG / 'agents'))
+    config_path = CONFIG / 'agents' / (args.agent + '.json') if args.agent else CONFIG / 'config.json'
+    token_path = CONFIG / 'agents' / (args.agent + '.token') if args.agent else CONFIG / 'bot-token'
+    service = 'freq-discord@' + args.agent + '.service' if args.agent else 'freq-discord.service'
+    print('Discord setup: use Developer Mode → Copy ID for the server, channel and operator.')
     print('Enable Message Content Intent on the bot. Channel permissions: View Channel, Send Messages, Read Message History, Add Reactions, Attach Files, Embed Links.')
     print('Press Enter to keep each existing value. The bot token is hidden.')
-    config = json.loads((CONFIG / 'config.json').read_text()) if (CONFIG / 'config.json').exists() else {}
-    for key, label in [('user_id', 'Your Discord user ID'), ('guild_id', 'Server ID'), ('channel_id', 'Channel ID')]:
+    config = json.loads(config_path.read_text()) if config_path.exists() else {}
+    fields = [('user_id', 'Your Discord user ID'), ('guild_id', 'Server ID'), ('channel_id', 'Channel ID')]
+    if args.agent:
+        fields.insert(0, ('application_id', 'Bot application ID'))
+        config['agent'] = args.agent
+    for key, label in fields:
         while True:
             value = input(f"{label}{' [' + str(config[key]) + ']' if key in config else ''}: ").strip()
             value = value or str(config.get(key, ''))
@@ -137,7 +158,6 @@ def main():
                 config[key] = int(value)
                 break
             print('Enter the numeric Discord ID.')
-    token_path = CONFIG / 'bot-token'
     token = getpass.getpass('Bot token (hidden; Enter keeps existing): ').strip()
     if not token and not token_path.exists():
         raise RuntimeError('A bot token is required; nothing has been activated')
@@ -149,14 +169,23 @@ def main():
     if input('Apply settings and connect this bot now? [y/N]: ').strip().lower() != 'y':
         print('Cancelled. Discord settings unchanged.')
         return
-    atomic(CONFIG / 'config.json', json.dumps(config, indent=2) + '\n', 0o640, gid)
+    run('systemctl', 'stop', service)
+    atomic(config_path, json.dumps(config, indent=2) + '\n', 0o640, gid)
     if token:
         atomic(token_path, token + '\n', 0o600)
-    run('systemctl', 'enable', 'freq-discord.service')
-    run('systemctl', 'restart', 'freq-discord.service')
-    run('systemctl', 'is-active', '--quiet', 'freq-discord.service')
+    if args.agent and config.get('cutover_enrolled') is not True:
+        run('runuser', '-u', 'freq-discord', '--', 'env',
+            'FREQ_DISCORD_CONFIG=' + str(config_path), 'FREQ_DISCORD_AGENT=' + args.agent,
+            str(ROOT / 'discord-venv/bin/python'), str(ROOT / 'discord-connector/connector.py'), '--hold-existing')
+        config['cutover_enrolled'] = True
+        atomic(config_path, json.dumps(config, indent=2) + '\n', 0o640, gid)
+    run('systemctl', 'enable', service)
+    run('systemctl', 'restart', service)
+    run('systemctl', 'is-active', '--quiet', service)
     run('/usr/local/libexec/freq-ai-setup/refresh-tool-menu')
     print('DISCORD_CONNECTED. In your configured channel, send: agent-name your message. Pictures may be attached.')
+    if args.agent:
+        print('This bot handles only ' + args.agent + '; you may also @mention it or reply to its message.')
     print('Use /agents, /start, and /stop to manage registered agents.')
 
 

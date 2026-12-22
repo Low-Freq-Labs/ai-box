@@ -101,6 +101,7 @@ readonly master_public_key
     && -f $assets/discord-connector/freq_discord_core.py \
     && -f $assets/discord-connector/freq_discord_bot.py \
     && -f $assets/discord-connector/freq-discord.service \
+    && -f $assets/discord-connector/freq-discord@.service \
     && -f $assets/claude-statusline \
     && -f $coms_assets/bin/dev-msg \
     && -f $coms_assets/bin/dev-read \
@@ -338,7 +339,7 @@ done
 install -o root -g root -m 0644 "$assets/freq-maintenance.conf" /etc/tmpfiles.d/freq-maintenance.conf
 systemd-tmpfiles --create /etc/tmpfiles.d/freq-maintenance.conf
 install -d -o root -g root -m 0755 /opt/freq-agents/discord-connector
-for discord_file in connector.py freq-discord.service freq_discord_core.py freq_discord_bot.py freq_groups.py requirements.txt agent_control.py freq-agent-control.socket freq-agent-control.service; do
+for discord_file in connector.py freq-discord.service freq-discord@.service freq_discord_core.py freq_discord_bot.py freq_groups.py requirements.txt agent_control.py freq-agent-control.socket freq-agent-control.service; do
     install -o root -g root -m 0644 "$assets/discord-connector/$discord_file" "/opt/freq-agents/discord-connector/$discord_file"
 done
 install -d -o root -g root -m 0755 /usr/local/share/freq-ai-setup/devtools/packages

@@ -37,9 +37,11 @@ Follow these rules:
 - Keep the title nonempty, single-line, and at most 160 characters.
 - Put all details in the full-message argument. For agent recipients, only the
   title and message-file pointer enter the pane.
-- Use recipient `sonny` to reply through the one-bot Discord connector. That
-  route writes the full reply to the connector outbox and performs no tmux
-  injection.
+- Use recipient `sonny` to write the full reply to the Discord connector outbox;
+  this performs no tmux injection. A configured dedicated bot posts only its
+  bound agent's replies under that bot profile; the legacy shared bot remains
+  supported. Respect current per-agent connection holds. Connecting a new
+  profile does not authorize replay of old held or uncertain messages.
 - Let `dev-msg` perform the exact paste, first Enter, second Enter sequence; do not add manual tmux keys.
 - Trust `SENT` with exit zero as confirmation that the message reached its
   immediate durable boundary: an agent inbox plus pane notification, or the

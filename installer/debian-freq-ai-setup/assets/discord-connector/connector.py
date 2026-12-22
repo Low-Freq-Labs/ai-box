@@ -12,6 +12,8 @@ import re
 import sqlite3
 import stat
 import socket
+import sys
+from types import SimpleNamespace
 
 import aiohttp
 import discord
@@ -80,6 +82,13 @@ def read_record(path, agents):
 
 class Connector(FreqDiscordClient):
     def __init__(self, config, token, state):
+        self.bound_agent = config.get('agent')
+        if self.bound_agent is not None:
+            if (not isinstance(self.bound_agent, str) or not NAME.fullmatch(self.bound_agent)
+                    or self.bound_agent in ('sonny', 'freq-discord', 'team')):
+                raise ValueError('Invalid dedicated agent')
+            if not re.fullmatch(r'[1-9][0-9]*', str(config.get('application_id', ''))):
+                raise ValueError('Dedicated bot requires its application ID')
         frontend = ConnectorConfig(
             sonny_user_id=config['user_id'], guild_id=config['guild_id'],
             channel_id=config['channel_id'], agent_colors={},
@@ -91,6 +100,7 @@ class Connector(FreqDiscordClient):
         self.db.execute('CREATE TABLE IF NOT EXISTS deliveries (name TEXT PRIMARY KEY, digest TEXT, status TEXT)')
         self.db.execute('CREATE TABLE IF NOT EXISTS delivery_receipts (name TEXT PRIMARY KEY, remote_id TEXT, boundary TEXT, updated_at TEXT)')
         self.db.execute('PRAGMA synchronous=FULL')
+        self.db.execute('CREATE TABLE IF NOT EXISTS inbound_receipts (application_id TEXT, message_id TEXT, status TEXT, PRIMARY KEY(application_id,message_id))')
         self.db.commit()
         self.seen = set()
         self.rejected = set()
@@ -99,7 +109,44 @@ class Connector(FreqDiscordClient):
         self.tree = app_commands.CommandTree(self)
         self.control_cache = (0.0, {})
 
+    def addressed_content(self, message):
+        """A bot sharing a channel ignores messages addressed to another agent."""
+        if self.bound_agent is None:
+            return message.content
+        text = message.content
+        mention = re.match(r'^\s*<@!?' + re.escape(str(self.site['application_id'])) + r'>\s*[:,]?\s*(.*)$', text, re.S)
+        if mention:
+            return self.bound_agent + ' ' + mention[1]
+        if re.match(r'^\s*' + re.escape(self.bound_agent) + r'(?:[:,])?(?:\s|$)', text, re.I):
+            return text
+        reference = getattr(message, 'reference', None)
+        author = getattr(getattr(reference, 'resolved', None), 'author', None)
+        if author and author.bot and str(author.id) == str(self.site['application_id']):
+            return self.bound_agent + ' ' + text
+        return None
+
+    def _is_authorized_message(self, message):
+        return (super()._is_authorized_message(message)
+                and (self.bound_agent is None or self.addressed_content(message) is not None))
+
+    async def _deliver_inbound(self, message):
+        if self.bound_agent is None:
+            return await super()._deliver_inbound(message)
+        key = (str(self.site['application_id']), str(message.id))
+        self.db.execute('INSERT INTO inbound_receipts VALUES (?,?,?)', (*key, 'attempted'))
+        self.db.commit()
+        proxy = SimpleNamespace(content=self.addressed_content(message), id=message.id,
+                                attachments=message.attachments)
+        # Failure or interruption leaves 'attempted' held across restarts.
+        warnings = await super()._deliver_inbound(proxy)
+        self.db.execute('UPDATE inbound_receipts SET status=? WHERE application_id=? AND message_id=?',
+                        ('delivered', *key))
+        self.db.commit()
+        return warnings
+
     async def control(self, action, agent=None):
+        if self.bound_agent and action != 'list' and agent != self.bound_agent:
+            return {'ok': False, 'message': f'This bot handles only {self.bound_agent}.'}
         request = {'action': action}
         if agent is not None:
             request['agent'] = agent
@@ -112,7 +159,11 @@ class Connector(FreqDiscordClient):
             finally:
                 writer.close()
                 await writer.wait_closed()
-        return await asyncio.wait_for(exchange(), 35)
+        result = await asyncio.wait_for(exchange(), 35)
+        if self.bound_agent and action == 'list' and isinstance(result, dict) and result.get('ok'):
+            result['agents'] = {k: v for k, v in result.get('agents', {}).items() if k == self.bound_agent}
+            result['attention'] = {k: v for k, v in result.get('attention', {}).items() if k == self.bound_agent}
+        return result
 
     async def _agent_attention(self, recipient):
         try:
@@ -149,6 +200,8 @@ class Connector(FreqDiscordClient):
         """Expand an explicitly typed target through the existing lifecycle bridge."""
         if action not in ('start', 'stop'):
             raise ValueError('Unsupported team action')
+        if self.bound_agent:
+            return {'ok': False, 'message': f'This bot handles only {self.bound_agent}; use its agent name.'}
         listed = await self.control('list')
         if not isinstance(listed, dict):
             return {'ok': False, 'message': 'Cannot read the registered team. No lifecycle actions submitted.'}
@@ -239,6 +292,8 @@ class Connector(FreqDiscordClient):
         return guild, (agents, start, stop)
 
     async def setup_hook(self):
+        if self.bound_agent and str(self.application_id) != str(self.site['application_id']):
+            raise RuntimeError('Token does not belong to the configured application')
         # Preserve the existing service/config/state, but use the new ordinary
         # message UI. Upsert only our lifecycle commands, preserving unrelated commands.
         guild, commands = self.define_commands()
@@ -274,6 +329,10 @@ class Connector(FreqDiscordClient):
         if not self._is_authorized_message(message):
             return
         async with self.delivery_lock:
+            if self.bound_agent and self.db.execute(
+                    'SELECT 1 FROM inbound_receipts WHERE application_id=? AND message_id=?',
+                    (str(self.site['application_id']), str(message.id))).fetchone():
+                return
             if message.id in self.seen:
                 return
             self.seen.add(message.id)
@@ -319,10 +378,11 @@ class Connector(FreqDiscordClient):
                     colors[sender] = rgb[0] << 16 | rgb[1] << 8 | rgb[2]
         except FileNotFoundError:
             pass
-        embed = discord.Embed(title=f"{sender.upper()}-MSG: [{record['title']}]"[:256],
-                              colour=color_for(sender, colors),
-                              timestamp=datetime.now(timezone.utc))
-        embed.set_footer(text=f'{sender} · agent reply')
+        title = f"[{record['title']}]" if self.bound_agent else f"{sender.upper()}-MSG: [{record['title']}]"
+        embed = discord.Embed(title=title[:256], colour=color_for(sender, colors))
+        if self.bound_agent is None:
+            embed.timestamp = datetime.now(timezone.utc)
+            embed.set_footer(text=f'{sender} · agent reply')
         embed.description = record['message'] if len(record['message']) <= 4096 else 'Full reply attached.'
         payload = {'embeds': [embed.to_dict()], 'allowed_mentions': {'parse': [], 'replied_user': False}}
         kwargs = {'json': payload}
@@ -346,6 +406,8 @@ class Connector(FreqDiscordClient):
 
     async def deliver(self, path):
         record, meta, digest = read_record(path, roster(self.site['coms_root']))
+        if self.bound_agent and record['sender'] != self.bound_agent:
+            raise ValueError('Outbox sender does not belong to this bot')
         previous = self.db.execute('SELECT digest,status FROM deliveries WHERE name=?', (path.name,)).fetchone()
         if previous:
             if previous != (digest, 'posted'):
@@ -374,9 +436,13 @@ class Connector(FreqDiscordClient):
         await self.wait_until_ready()
         while not self.is_closed():
             for path in sorted(Path(self.site['outbox']).glob('*.json')):
+                if self.bound_agent:
+                    match = FILE.fullmatch(path.name)
+                    if not match or match[1] != self.bound_agent:
+                        continue
                 if path.name in self.rejected:
                     continue
-                if self.db.execute("SELECT 1 FROM deliveries WHERE name=? AND status='posted'",(path.name,)).fetchone():
+                if self.db.execute("SELECT 1 FROM deliveries WHERE name=?",(path.name,)).fetchone():
                     continue
                 try:
                     await self.deliver(path)
@@ -387,13 +453,46 @@ class Connector(FreqDiscordClient):
             await asyncio.sleep(2)
 
 
+def hold_existing(config, state):
+    """Enroll a new identity without publishing pre-cutover queued messages."""
+    agent = config.get('agent')
+    if not isinstance(agent, str) or not NAME.fullmatch(agent):
+        raise ValueError('Cutover requires a dedicated agent')
+    db = sqlite3.connect(state / 'deliveries.sqlite')
+    db.execute('CREATE TABLE IF NOT EXISTS deliveries (name TEXT PRIMARY KEY, digest TEXT, status TEXT)')
+    held = 0
+    with db:
+        for path in sorted(Path(config['outbox']).glob('*.json')):
+            match = FILE.fullmatch(path.name)
+            if not match or match[1] != agent:
+                continue
+            record, meta, digest = read_record(path, roster(config['coms_root']))
+            before = db.total_changes
+            db.execute('INSERT OR IGNORE INTO deliveries VALUES (?,?,?)',
+                       (path.name, digest, 'held-before-bot-cutover'))
+            held += db.total_changes - before
+    db.close()
+    return held
+
+
 def main():
-    config = json.loads(Path('/etc/freq-ai-setup/discord/config.json').read_text())
+    config = json.loads(Path(os.environ.get('FREQ_DISCORD_CONFIG', '/etc/freq-ai-setup/discord/config.json')).read_text())
+    instance = os.environ.get('FREQ_DISCORD_AGENT')
+    if config.get('agent') != instance:
+        raise ValueError('Service instance does not match dedicated agent configuration')
+    state = Path('/var/lib/freq-discord')
+    suffix = '-' + instance if instance else ''
+    lock = (state / ('connector' + suffix + '.lock')).open('a')
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    if sys.argv[1:] == ['--hold-existing']:
+        print(json.dumps({'held_existing': hold_existing(config, state), 'messages_posted': 0}))
+        return
+    if sys.argv[1:]:
+        raise ValueError('Unsupported connector argument')
+    if instance and config.get('cutover_enrolled') is not True:
+        raise ValueError('Dedicated bot requires explicit queued-message cutover enrollment')
     credentials = Path(os.environ['CREDENTIALS_DIRECTORY'])
     token = (credentials / 'bot-token').read_text().strip()
-    state = Path('/var/lib/freq-discord')
-    lock = (state / 'connector.lock').open('a')
-    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     client = Connector(config, token, state)
     client.run(token, log_handler=SafeDiscordLog(), log_level=logging.WARNING)
 

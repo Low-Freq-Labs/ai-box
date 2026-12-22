@@ -29,3 +29,5 @@ Runtime configuration, provider credentials, private keys, agent home directorie
 No project license has been selected for this initial snapshot. Third-party software is not bundled, and the publication does not change its licensing.
 
 Built by Sonny Piccolo under [Low Frequency Labs](https://github.com/Low-Freq-Labs).
+
+[Dedicated Discord bot profiles](docs/DISCORD-DEDICATED-BOTS.md) support separate bot identities while retaining delivery history and the original shared-bot mode.

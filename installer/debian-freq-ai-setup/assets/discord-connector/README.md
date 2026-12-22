@@ -1,7 +1,43 @@
-# One-bot Discord connector
+# Discord connector identities
 
-One Discord bot connects Sonny to every agent in the communications roster.
-There is no bot, webhook, channel, or Discord identity per agent.
+The connector supports one bot per registered agent, each with its own Discord
+profile, token and selected channel. Dedicated replies show only `[Title]` and
+the message body; the bot profile supplies its name and icon. The original shared-bot mode remains
+available for existing installations.
+
+## Dedicated agent setup
+
+Run `setup-discord --agent example` when initially preparing a bot, or
+`update-discord --agent example` to configure a prepared installation. Select
+the registered agent and enter its application ID, operator user ID, server ID,
+channel ID and hidden bot token. Each profile uses
+`/etc/freq-ai-setup/discord/agents/example.json`, a Root-only `example.token`,
+and the explicitly enabled `freq-discord@example.service` instance. Preparing
+the template does not enable other bots or clear an existing shared-bot hold.
+
+Address a dedicated bot using `example your message`, `@Example your message`,
+or a Discord reply to that bot. Unaddressed messages and other agents/groups
+are ignored, so several profiles can safely share a channel. Its lifecycle
+commands and replies are scoped to that same agent. The configured operator,
+server and channel restrictions still apply.
+
+Before the first start, setup marks existing envelopes from that agent as
+`held-before-bot-cutover` in the existing shared delivery ledger. Already
+posted/uncertain records retain their original state. No old messages are
+replayed, envelopes are not deleted, and other senders are not inspected or
+modified. A profile without successful cutover enrollment refuses startup.
+Inbound message IDs are recorded before pane delivery; a failed/interrupted
+attempt remains held across process restarts. A successful reaction indicates
+pane delivery, not an agent or human acknowledgment.
+
+Each instance holds its own process lock, while the shared delivery ledger
+continues to support the existing communications status tools. Enable only
+profiles the operator has selected. A fresh Discord authentication and actual
+operator roundtrip remain separate acceptance checks.
+
+## Shared-bot compatibility
+
+Without `--agent`, the original single-bot configuration and addressing apply.
 
 ## Sonny to an agent
 
