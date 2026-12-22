@@ -17,7 +17,10 @@ storage-budget release RESERVATION_UUID --expected-revision REVISION
 Output must already exist beneath the named shared project. Estimate the entire
 peak output, not just the next file. Atomic admission requires effective free
 strictly greater than twice the estimate plus 10 GiB and sufficient inodes.
-Other reservations remain fully charged until release. Warnings begin below
+All active reservations remain fully charged on every inspected filesystem until
+release, including recorded device numbers changed by a reboot. This deliberately
+overreserves when outputs span filesystems; identity checks still refuse changed
+output directories. Warnings begin below
 20 GiB physical availability. Use the returned ID and revision for later calls.
 
 Recheck/renew at the workload's bounded checkpoints before further substantial

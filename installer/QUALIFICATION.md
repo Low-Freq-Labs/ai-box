@@ -205,3 +205,23 @@ See [PORTABLE-INSTALL.md](PORTABLE-INSTALL.md) and [source maintenance](../docs/
 The root monitor samples capacity every minute after explicit site notification configuration, warning at75%, escalating at80% and recovering at70%. Durable per-route attempt records prevent automatic replay after unknown/failed delivery. Ten isolated checks cover thresholds, recovery hysteresis, initial critical state, no repeated delivery, simulated process death, unsafe/corrupt state, df-style reserved-space accounting and routing. Native service/timer and actual existing-agent/Discord notification acceptance are recorded privately by the infrastructure owner. The initial agent-route wrapper timed out despite the alert arriving; no resend was performed. This remains distinct from a future natural75% crossing, reboot persistence, full-disk/downstream-outage reporting and a clean installation.
 
 Portable installation supplies the program, units and guides but enables no personal routing unless an operator-selected config already exists. Common instruction templates and the managed storage skill add immediate purpose-based cleanup, preserving source, compact useful evidence, unique inputs and needed recovery. The monitor does not remove workloads, release leases, weaken storage floors or change the emergency reserve.
+# Installer qualification — ai-box-sync-20261222-capacity-r2
+
+Admission now charges all active ledger commitments on every inspected
+filesystem, conservatively covering Linux device renumbering at reboot. No
+ledger migration, automatic release or weaker capacity floor is introduced.
+The added regression verifies changed-device and expired commitments, byte and
+inode accounting, explicit exclusion/release, and continued renewal refusal
+when output identity changes. All nine host maintenance tests pass with their
+required root fixture; all six storage cases also pass as an ordinary owner
+outside the restricted agent filesystem sandbox. The installed broker was
+replaced only while idle in accept and with its mutation lock held. Actual
+ordinary-client inspection includes both previously omitted reservations;
+ledger rows remain unchanged across deployment.
+
+The host installer carries the operator-selected quiet kernel console setting.
+Its live sysctl readback is zero console verbosity; journal logging remains
+enabled. No full installer or reboot was run. Deterministic build, maintained
+and embedded hashes, public-data exclusion and actual release asset download
+verification accompany publication. These checks do not qualify a fresh
+installation, restore, future load or physical-host storage repair.

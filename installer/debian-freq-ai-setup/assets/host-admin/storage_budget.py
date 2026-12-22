@@ -79,7 +79,10 @@ class Budget:
     def capacity(self,fd,exclude=None):
         v=os.fstatvfs(fd);device=os.fstat(fd).st_dev
         committed=0;inode_commit=0;uncertain=[]
-        for raw in self.db.execute("SELECT * FROM reservations WHERE state='ACTIVE' AND device=?",(device,)):
+        # Linux device numbers can change at boot. Conservatively charge every
+        # active lease on every inspected filesystem rather than dropping a
+        # commitment when its recorded device number no longer matches.
+        for raw in self.db.execute("SELECT * FROM reservations WHERE state='ACTIVE'"):
             row=dict(raw)
             if row['id']==exclude: continue
             # Keep full commitments until explicit release. Paths are writable:
@@ -102,7 +105,7 @@ class Budget:
                 'effective_inodes':v.f_favail-inode_commit-CONTROL_INODES,
                 'warning':available<WARNING_BYTES,'uncertain_or_expired':sorted(set(uncertain)),
                 'enforcement':'Admission and participant checkpoints; not an OS quota',
-                'accounting':'Conservative full commitments retained until release; no credit for apparent output growth',
+                'accounting':'All active ledger commitments charged on every filesystem until release, including changed device numbers; no credit for apparent output growth',
                 'protected_capacity':'Host-root physical emergency reserve; check applies_to_inspected_filesystem; not a quota or exclusive capacity after release',
                 'physical_control_reserve':physical_control}
 

@@ -1,5 +1,13 @@
 # Keeping AI-Box source current
 
+Shared-output admission conservatively charges every active reservation against
+each inspected filesystem. Device numbers can change at boot; a changed number
+must never silently discard a commitment. Different-filesystem outputs may
+therefore overreserve. Expiry, byte/inode floors, owner release and output
+identity checks retain their existing semantics. The portable host installer
+also applies a console-only kernel logging setting: messages remain in the
+journal while unsolicited kernel output is suppressed on local consoles.
+
 The AI-Box infrastructure owner maintains this public repository and its portable Debian installer when the deployed system changes. Source synchronization is part of completing a system change and of the owner's session wrap-up.
 
 For an owned infrastructure change:

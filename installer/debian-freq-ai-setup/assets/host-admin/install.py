@@ -75,6 +75,8 @@ def main():
     install(HERE / 'storage-run.md', Path('/usr/local/share/freq-ai-setup/storage-run.md'), 0o644)
     install(HERE / 'storage-retention.md', Path('/usr/local/share/freq-ai-setup/storage-retention.md'), 0o644)
     install(HERE / 'disk-alert.md', Path('/usr/local/share/freq-ai-setup/disk-alert.md'), 0o644)
+    install(HERE / '90-freq-console-quiet.conf', Path('/etc/sysctl.d/90-freq-console-quiet.conf'), 0o644)
+    run('/usr/sbin/sysctl', '-p', '/etc/sysctl.d/90-freq-console-quiet.conf')
     legacy = Path('/usr/local/bin/ai-box-admin')
     if legacy.exists() or legacy.is_symlink():
         if (legacy.is_symlink() or not legacy.is_file() or legacy.stat().st_uid

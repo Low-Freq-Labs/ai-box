@@ -1,9 +1,9 @@
 {
-  "snapshot": "ai-box-sync-20261222-capacity-r1",
+  "snapshot": "ai-box-sync-20261222-capacity-r2",
   "scope": "Maintained AI-Box infrastructure and portable installer only. Runtime credentials, site-specific grants, live board/messages/session data, private homes and project applications excluded.",
   "original_bundle_sha256": "7a3a6b4a360ab5e677b35135fe53056d6fd3701422db3e1d4debac75914c4142",
   "initial_public_commit": "41927c96f5c064de61cba095c312ced1f2dd69de",
-  "previous_source_commit": "2877b4e411a6cb5109bc8ea75df390d16312ccd0",
+  "previous_source_commit": "f3a496aa6eea245538b9e0b5f35ecdaef4b37093",
   "files": [
     {
       "path": "README.md",
@@ -657,8 +657,8 @@
     },
     {
       "path": "docs/SOURCE-MAINTENANCE.md",
-      "sha256": "06e011bc7be354293405ce3a389a4d0a32b20377276919c6b4de1eee65fc1626",
-      "bytes": 6849
+      "sha256": "bfcc1fdba833705343f2dd4eb494992354021ad33b614782a2fc1daecf06a01f",
+      "bytes": 7384
     },
     {
       "path": "docs/installed-templates/agent-autostart",
@@ -727,8 +727,8 @@
     },
     {
       "path": "installer/QUALIFICATION.md",
-      "sha256": "fb07e74243811fba8c88a51a08ff6e26a45c4e0a13ad2f9b51a04895c347ea7c",
-      "bytes": 16122
+      "sha256": "f65cbaa804029499a83e97be3dbb84c606f52c4ec6da2f8707cc5c243b418d9a",
+      "bytes": 17439
     },
     {
       "path": "installer/build-installer.py",
@@ -1551,6 +1551,11 @@
       "bytes": 9366
     },
     {
+      "path": "installer/debian-freq-ai-setup/assets/host-admin/90-freq-console-quiet.conf",
+      "sha256": "f101a9a3e7a4fe7fb80824f880ab28a7fc7c9d989cde92e47798bdbbbdf51a5a",
+      "bytes": 111
+    },
+    {
       "path": "installer/debian-freq-ai-setup/assets/host-admin/README.md",
       "sha256": "09ac49cc0dde2bfafa1dc2f2f72979408c6da99049ef6f9dbe95a0977be2b222",
       "bytes": 13624
@@ -1672,8 +1677,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/host-admin/install.py",
-      "sha256": "7b249366bcda90f620d39b73702eefb965c3fc2a368f77a7f5512e029c1fae92",
-      "bytes": 9719
+      "sha256": "aa86b5ec660a1883550bae2c28c2c92bce64df7a53b726b4e4994327496a453a",
+      "bytes": 9903
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/host-admin/maintenance.py",
@@ -1727,8 +1732,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/host-admin/skills/storage-budget/SKILL.md",
-      "sha256": "cf1b2d0de7a5d78f554b017c0b6332c7a34c881adfddfa8a825009b0ccdf6b4e",
-      "bytes": 4243
+      "sha256": "2179390b40f710bd3edb39ca6d1c1b2f7edbe44f8784b0f879b6de40f530c4ad",
+      "bytes": 4452
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/host-admin/skills/storage-budget/agents/openai.yaml",
@@ -1757,8 +1762,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/host-admin/storage_budget.py",
-      "sha256": "6203da6150655d0d6db1dd7733e8d26daa09be9ec2b6359a8689407095999c17",
-      "bytes": 12809
+      "sha256": "bbf4fbf367a82740cc51541e746b32737cc69b8dbf672f8744bfa270febc2a97",
+      "bytes": 13066
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/host-admin/storage_run.py",
@@ -1787,8 +1792,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/host-admin/test_maintenance.py",
-      "sha256": "7537dd44304c08caabcad20eef49e187592f2f8e6b38612ce5f90a7a27e16cf8",
-      "bytes": 7576
+      "sha256": "a3ee84b9da0754e56d8c4a2ac4404d9271bc9ab1a62708c117442f71a9840ba7",
+      "bytes": 8784
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/host-admin/test_network_file.py",

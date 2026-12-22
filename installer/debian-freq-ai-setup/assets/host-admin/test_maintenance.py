@@ -128,5 +128,23 @@ class StorageTests(unittest.TestCase):
             results=list(pool.map(reserve,(0,1)))
         self.assertEqual(sorted(results),['REFUSED','RESERVED'])
 
+    def test_changed_device_and_expiry_do_not_drop_commitment(self):
+        row=self.budget.handle(self.request(),'finn',1001)
+        self.budget.db.execute('UPDATE reservations SET device=?, expires=0 WHERE id=?',(-1,row['id']))
+        self.capacity.stop()
+        fd=os.open(self.output,os.O_RDONLY|os.O_DIRECTORY)
+        try:
+            result=self.budget.capacity(fd)
+            self.assertEqual(result['other_commitments'],2*storage.GIB)
+            self.assertEqual(result['other_inode_commitments'],2000)
+            self.assertEqual(result['uncertain_or_expired'],[row['id']])
+            self.assertEqual(self.budget.capacity(fd,exclude=row['id'])['other_commitments'],0)
+            with self.assertRaisesRegex(ValueError,'Output identity changed'):
+                self.budget.handle({'action':'renew','reservation':row['id'],'expected_revision':1},'finn',1001)
+            self.assertEqual(self.budget.db.execute('SELECT state FROM reservations').fetchone()[0],'ACTIVE')
+            self.budget.handle({'action':'release','reservation':row['id'],'expected_revision':1},'finn',1001)
+            self.assertEqual(self.budget.capacity(fd)['other_commitments'],0)
+        finally:os.close(fd)
+
 
 if __name__=='__main__':unittest.main()
