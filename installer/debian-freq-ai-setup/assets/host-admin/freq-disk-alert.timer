@@ -1,0 +1,11 @@
+[Unit]
+Description=Check agent host disk usage every minute
+
+[Timer]
+OnBootSec=60s
+OnUnitInactiveSec=60s
+AccuracySec=1s
+Unit=freq-disk-alert.service
+
+[Install]
+WantedBy=timers.target

@@ -243,3 +243,9 @@ with only shared projects bound read-only; private homes remain hidden;
 alert delivery also drops to the recipient UID before accessing agent-writable
 comms paths. SSH source authentication and local source ownership are enforced
 by the broker, independently of client command names.
+
+## Early disk alarms and immediate storage housekeeping
+
+The optional `freq-disk-alert.timer` reads root usage each minute, warning at75%, escalating at80% and recovering at70%. An operator must select an existing notification agent/source in root-owned `/etc/freq-ai-setup/disk-alert.json`; personal routing is never inferred or distributed. Inspect actual service and delivery receipts; failed/unknown attempts are never automatically replayed. See `/usr/local/share/freq-ai-setup/disk-alert.md`.
+
+Every agent, including infrastructure, removes unneeded temporary downloads, extraction/staging copies, build output/caches and superseded recovery at the moment their purpose ends, after ownership/writer/dependency checks. Keep source, compact useful evidence, unique inputs and needed current recovery with an explicit purpose. Shared policy: `/usr/local/share/freq-ai-setup/storage-retention.md`. The monitor does not delete data or weaken admission/reserve controls.

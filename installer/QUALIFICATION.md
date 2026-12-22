@@ -199,3 +199,9 @@ Source syntax/hash checks, deterministic installer builds, embedded hash verific
 **Not qualified by this release:** complete fresh-machine installation, actual full ai-box OS/Node/Codex update completion, CPU cold boot, all fleet reboots, live model/Discord/provider authentication, or project application acceptance. Those maintenance steps remain separately gated. The live VM was not reinstalled; publication does not restart agents or guest services.
 
 See [PORTABLE-INSTALL.md](PORTABLE-INSTALL.md) and [source maintenance](../docs/SOURCE-MAINTENANCE.md).
+
+## Early disk alarms and storage housekeeping —2026-12-22
+
+The root monitor samples capacity every minute after explicit site notification configuration, warning at75%, escalating at80% and recovering at70%. Durable per-route attempt records prevent automatic replay after unknown/failed delivery. Ten isolated checks cover thresholds, recovery hysteresis, initial critical state, no repeated delivery, simulated process death, unsafe/corrupt state, df-style reserved-space accounting and routing. Native service/timer and actual existing-agent/Discord notification acceptance are recorded privately by the infrastructure owner. The initial agent-route wrapper timed out despite the alert arriving; no resend was performed. This remains distinct from a future natural75% crossing, reboot persistence, full-disk/downstream-outage reporting and a clean installation.
+
+Portable installation supplies the program, units and guides but enables no personal routing unless an operator-selected config already exists. Common instruction templates and the managed storage skill add immediate purpose-based cleanup, preserving source, compact useful evidence, unique inputs and needed recovery. The monitor does not remove workloads, release leases, weaken storage floors or change the emergency reserve.

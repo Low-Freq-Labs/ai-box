@@ -55,3 +55,9 @@ Controller death may leave children alive: RUNNING plus a charged reservation
 requires exact process-identity/closure verification, never expiry-based release.
 Read the installed `/usr/local/share/freq-ai-setup/storage-run.md` for limits,
 physical reserve behavior, diagnostics and rollback boundaries.
+
+## Output lifecycle and early warning
+
+Keep retained data organized and purposeful. Remove unneeded temporary downloads, extraction/staging copies, build outputs and caches immediately when finished or superseded, after exact ownership/writer/dependency checks. Keep source/history, compact useful results, unique inputs and current recovery; honor specific holds and preserve live state/credentials/message history. Use owner handoffs rather than private-home access or bypassing a denial. See `/usr/local/share/freq-ai-setup/storage-retention.md`.
+
+The separate configured root-disk monitor warns at75% and escalates at80%, with recovery at70%. It does not change storage admission floors, release reservations, delete workloads or prove delivered notifications. An alarm requires reassessment of actual consumers before more bulk output.

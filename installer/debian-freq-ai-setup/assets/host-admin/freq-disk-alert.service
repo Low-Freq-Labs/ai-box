@@ -1,0 +1,21 @@
+[Unit]
+Description=Warn before the agent host root disk reaches 80 percent
+ConditionPathExists=/etc/freq-ai-setup/disk-alert.json
+After=freq-host-admin.socket
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/local/libexec/freq-ai-setup/host-admin/disk_alert.py
+User=root
+Group=root
+UMask=0077
+StateDirectory=freq-disk-alert
+StateDirectoryMode=0700
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/freq-disk-alert /var/lib/freq-agents/coms /var/lib/freq-agents/discord
+MemoryMax=96M
+TasksMax=16
+TimeoutStartSec=30

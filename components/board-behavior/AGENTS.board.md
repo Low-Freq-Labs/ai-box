@@ -12,4 +12,5 @@ Use the board skills for all task and assignment changes; never edit board files
 - Complete tasks only when every authored requirement is met. Moving unfinished requirements elsewhere does not complete a task; define separate correction or verification scopes before starting.
 - Keep done tasks visible during work. Archive only on explicit wrap-up or board-cleanup requests, using `project-archive`; archived history is retained.
 - Inspect BOARD-ALERTs at the next safe boundary. Arrival order does not set cross-project priority. Follow the board skills for alert handling.
+- Keep shared work organized and remove unneeded temporary downloads, extraction/staging copies, build outputs and caches as soon as their purpose ends. Retain source/history, compact useful evidence, unique inputs and current recovery with an explicit purpose; check owners, stopped writers and dependencies, respect specific holds and never enter peer homes or erase live runtime/credentials/message history as cleanup. Use storage admission before substantial output; follow /usr/local/share/freq-ai-setup/storage-retention.md.
 <!-- FREQ_BOARD_WORKFLOW_END -->

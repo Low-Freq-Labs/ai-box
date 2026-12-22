@@ -31,3 +31,5 @@ No project license has been selected for this initial snapshot. Third-party soft
 Built by Sonny Piccolo under [Low Frequency Labs](https://github.com/Low-Freq-Labs).
 
 [Dedicated Discord bot profiles](docs/DISCORD-DEDICATED-BOTS.md) support separate bot identities while retaining delivery history and the original shared-bot mode.
+
+Root capacity monitoring can warn at75% and escalate at80% through an explicitly configured existing notification agent. [Disk alarm setup](installer/debian-freq-ai-setup/assets/host-admin/disk-alert.md) and [immediate storage housekeeping](installer/debian-freq-ai-setup/assets/host-admin/storage-retention.md) describe delivery limits, retained state and the shared cleanup workflow. Personal routing is excluded from this source and installer.

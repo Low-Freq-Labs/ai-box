@@ -47,3 +47,7 @@ connection only after authenticated qualification, and preserve every historical
 posted/attempted/held state. Test exact group membership and actual-roster team
 expansion along with lifecycle/operator restrictions. Current native credentials,
 group members, Discord IDs and operator routing preferences stay site-private.
+
+## Root capacity alarms and retention
+
+Maintain disk_alert.py, its service/timer, installation integration, meaningful threshold/delivery checks, storage-budget skill and matching common instruction templates together. The operator-selected disk-alert.json and alert state/delivery IDs are site runtime data and must never be embedded in a portable release. Current policy and qualification are documented in installer/debian-freq-ai-setup/assets/host-admin/{disk-alert.md,storage-retention.md}; generic portable installation does not infer recipients or enable unconfigured personal alerts. Preserve the root emergency reservoir and admission semantics.

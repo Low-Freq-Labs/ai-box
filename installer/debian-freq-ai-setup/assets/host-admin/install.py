@@ -65,7 +65,7 @@ def main():
         path.mkdir(parents=True, exist_ok=True, mode=mode)
         path.chmod(mode)
     for item in ('broker.py', 'client.py', 'network_file.py', 'packages.py', 'alert-shell',
-                 'maintenance.py', 'board_api.py', 'board_worker.py', 'coms_maintenance.py', 'coms_ledger.py', 'own_crontab.py', 'storage_budget.py', 'storage_run.py', 'control_capacity.py', 'tooling.py'):
+                 'maintenance.py', 'board_api.py', 'board_worker.py', 'coms_maintenance.py', 'coms_ledger.py', 'own_crontab.py', 'storage_budget.py', 'storage_run.py', 'control_capacity.py', 'disk_alert.py', 'tooling.py'):
         install(HERE / item, DEST / item)
     for command in ('service-alerts', 'host-admin', 'board-admin', 'coms-admin', 'storage-budget'):
         install(HERE / 'client.py', Path('/usr/local/bin') / command)
@@ -73,6 +73,8 @@ def main():
     install(HERE / 'agent-crontab.md', Path('/usr/local/share/freq-ai-setup/agent-crontab.md'), 0o644)
     install(HERE / 'storage-run', Path('/usr/local/bin/storage-run'))
     install(HERE / 'storage-run.md', Path('/usr/local/share/freq-ai-setup/storage-run.md'), 0o644)
+    install(HERE / 'storage-retention.md', Path('/usr/local/share/freq-ai-setup/storage-retention.md'), 0o644)
+    install(HERE / 'disk-alert.md', Path('/usr/local/share/freq-ai-setup/disk-alert.md'), 0o644)
     legacy = Path('/usr/local/bin/ai-box-admin')
     if legacy.exists() or legacy.is_symlink():
         if (legacy.is_symlink() or not legacy.is_file() or legacy.stat().st_uid
@@ -112,7 +114,7 @@ def main():
                     directory.mkdir(mode=0o700,parents=True,exist_ok=True);os.chown(directory,account.pw_uid,account.pw_gid)
                 install(HERE/'skills'/skill/'SKILL.md',destination/'SKILL.md',0o644,account.pw_uid,account.pw_gid)
                 install(HERE/'skills'/skill/'agents/openai.yaml',destination/'agents/openai.yaml',0o644,account.pw_uid,account.pw_gid)
-    for unit in ('freq-host-admin.socket', 'freq-host-admin.service', 'freq-host-routes.service', 'freq-host-network-recovery.service', 'freq-host-packages.service', 'freq-control-capacity.service', 'freq-control-capacity.timer'):
+    for unit in ('freq-host-admin.socket', 'freq-host-admin.service', 'freq-host-routes.service', 'freq-host-network-recovery.service', 'freq-host-packages.service', 'freq-control-capacity.service', 'freq-control-capacity.timer', 'freq-disk-alert.service', 'freq-disk-alert.timer'):
         install(HERE / unit, Path('/etc/systemd/system') / unit, 0o644)
     if not (ROOT / 'private/state.json').exists():
         state = {'schema': 1, 'sources': {}, 'grants': {}, 'mounts': {}, 'routes': {}, 'pending': None}
@@ -140,6 +142,10 @@ def main():
     run('/usr/bin/python3', '-I', str(DEST / 'control_capacity.py'), action)
     run('/usr/bin/systemctl', 'daemon-reload')
     run('/usr/bin/systemctl', 'enable', '--now', 'freq-control-capacity.timer')
+    # Alert identities/routing are operator-selected site configuration, never
+    # inferred from an existing agent or embedded in the portable installer.
+    if Path('/etc/freq-ai-setup/disk-alert.json').is_file():
+        run('/usr/bin/systemctl', 'enable', '--now', 'freq-disk-alert.timer')
     run('/usr/bin/systemctl', 'enable', '--now', 'freq-host-admin.socket')
     run('/usr/bin/systemctl', 'enable', 'freq-host-routes.service')
     run('/usr/bin/systemctl', 'enable', 'freq-host-network-recovery.service')
