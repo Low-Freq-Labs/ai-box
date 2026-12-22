@@ -88,7 +88,7 @@ class FreqDiscordClient(discord.Client):
             await self._show_failure(message, ConnectorError('authentication warning', '\n'.join(warnings)), warning=True)
             return
         try:
-            await message.add_reaction(SUCCESS_REACTION)
+            await self._result_reaction(message, SUCCESS_REACTION)
         except discord.HTTPException:
             LOG.exception("message %s delivered but success reaction failed", message.id)
 
@@ -222,9 +222,12 @@ class FreqDiscordClient(discord.Client):
                 detail,
             )
 
+    async def _result_reaction(self, message: discord.Message, reaction: str) -> None:
+        await message.add_reaction(reaction)
+
     async def _show_failure(self, message: discord.Message, error: ConnectorError, warning=False) -> None:
         try:
-            await message.add_reaction('⚠️' if warning else FAILURE_REACTION)
+            await self._result_reaction(message, '⚠️' if warning else FAILURE_REACTION)
         except discord.HTTPException:
             LOG.exception("could not add failure reaction to message %s", message.id)
         detail = error.detail[:3500]

@@ -1,4 +1,5 @@
 import json
+import asyncio
 import os
 from pathlib import Path
 import pwd
@@ -47,7 +48,7 @@ class DedicatedTests(unittest.IsolatedAsyncioTestCase):
         return SimpleNamespace(author=SimpleNamespace(id=123, bot=False),
                                guild=SimpleNamespace(id=456), channel=SimpleNamespace(id=789),
                                id=ident, content=content, attachments=[], reference=None,
-                               add_reaction=AsyncMock())
+                               add_reaction=AsyncMock(), remove_reaction=AsyncMock())
 
     def envelope(self, stamp='123456', sender=None):
         sender = sender or self.sender
@@ -277,6 +278,217 @@ class DedicatedTests(unittest.IsolatedAsyncioTestCase):
         finally:
             await control.close()
             control.db.close()
+
+    async def test_processing_reaction_precedes_delivery_but_success_waits_for_all(self):
+        control = self.make_control()
+        events = []
+        event = self.event('team hello')
+        async def react(emoji):
+            events.append(emoji)
+            if emoji == '⏳':
+                self.assertEqual(control.db.execute('SELECT status FROM inbound_receipts').fetchone()[0], 'attempted')
+        async def deliver(*args):
+            self.assertEqual(events, ['⏳'])
+        event.add_reaction.side_effect = react
+        event.remove_reaction.side_effect = lambda *args: events.append('clear')
+        control._deliver_agent = AsyncMock(side_effect=deliver)
+        control._agent_attention = AsyncMock(return_value='running')
+        try:
+            await control.on_message(event)
+            self.assertEqual(events, ['⏳', 'clear', '✅'])
+            event.remove_reaction.assert_awaited_once_with('⏳', control.user)
+            self.assertEqual(control.db.execute('SELECT status FROM inbound_receipts').fetchone()[0], 'delivered')
+        finally:
+            await control.close()
+            control.db.close()
+
+    async def test_queued_second_group_gets_progress_before_first_group_finishes(self):
+        control = self.make_control()
+        first, second = self.event('team first'), self.event('team second', ident=112)
+        entered, release, second_ack = asyncio.Event(), asyncio.Event(), asyncio.Event()
+        async def deliver(*args):
+            entered.set()
+            await release.wait()
+        async def react(emoji):
+            if emoji == '⏳':
+                second_ack.set()
+        second.add_reaction.side_effect = react
+        control._deliver_agent = AsyncMock(side_effect=deliver)
+        control._agent_attention = AsyncMock(return_value='running')
+        tasks = []
+        try:
+            tasks.append(asyncio.create_task(control.on_message(first)))
+            await asyncio.wait_for(entered.wait(), 1)
+            tasks.append(asyncio.create_task(control.on_message(second)))
+            await asyncio.wait_for(second_ack.wait(), 1)
+            self.assertEqual(control._deliver_agent.await_count, 1)
+            self.assertEqual([c.args[0] for c in second.add_reaction.await_args_list], ['⏳'])
+            release.set()
+            await asyncio.gather(*tasks)
+            self.assertEqual(control._deliver_agent.await_count, 4)
+            self.assertEqual([c.args[0] for c in second.add_reaction.await_args_list], ['⏳', '✅'])
+        finally:
+            release.set()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            await control.close()
+            control.db.close()
+
+    async def test_duplicate_group_does_not_repeat_progress_or_delivery(self):
+        control = self.make_control()
+        event = self.event('team hello')
+        control._deliver_agent = AsyncMock()
+        control._agent_attention = AsyncMock(return_value='running')
+        try:
+            await control.on_message(event)
+            await control.on_message(event)
+            self.assertEqual([c.args[0] for c in event.add_reaction.await_args_list], ['⏳', '✅'])
+            self.assertEqual(control._deliver_agent.await_count, 2)
+        finally:
+            await control.close()
+            control.db.close()
+
+    async def test_progress_api_failure_does_not_prevent_group_delivery(self):
+        control = self.make_control()
+        event = self.event('team hello')
+        event.add_reaction.side_effect = [asyncio.TimeoutError(), None]
+        control._deliver_agent = AsyncMock()
+        control._agent_attention = AsyncMock(return_value='running')
+        try:
+            await control.on_message(event)
+            self.assertEqual(control._deliver_agent.await_count, 2)
+            self.assertEqual(control.db.execute('SELECT status FROM inbound_receipts').fetchone()[0], 'delivered')
+            event.remove_reaction.assert_awaited_once()
+        finally:
+            await control.close()
+            control.db.close()
+
+    async def test_failed_group_clears_processing_without_false_success(self):
+        control = self.make_control()
+        event = self.event('team hello')
+        control._deliver_agent = AsyncMock(side_effect=ConnectorError('delivery', 'uncertain'))
+        control._agent_attention = AsyncMock(return_value='running')
+        control._show_failure = AsyncMock()
+        try:
+            await control.on_message(event)
+            self.assertEqual([c.args[0] for c in event.add_reaction.await_args_list], ['⏳'])
+            self.assertEqual(control.db.execute('SELECT status FROM inbound_receipts').fetchone()[0], 'attempted')
+            control._show_failure.assert_awaited_once()
+            event.remove_reaction.assert_awaited_once()
+        finally:
+            await control.close()
+            control.db.close()
+
+    async def test_other_operator_group_gets_no_processing_reaction(self):
+        control = self.make_control()
+        event = self.event('team hello')
+        event.author.id = 999
+        control._deliver_agent = AsyncMock()
+        try:
+            await control.on_message(event)
+            event.add_reaction.assert_not_awaited()
+            event.remove_reaction.assert_not_awaited()
+            control._deliver_agent.assert_not_awaited()
+            self.assertIsNone(control.db.execute('SELECT status FROM inbound_receipts').fetchone())
+        finally:
+            await control.close()
+            control.db.close()
+
+    async def test_slower_first_reaction_does_not_reorder_group_messages(self):
+        control = self.make_control()
+        first, second = self.event('team first'), self.event('team second', ident=112)
+        first_reaction_started, release_first_reaction, second_ack = asyncio.Event(), asyncio.Event(), asyncio.Event()
+        async def first_react(emoji):
+            if emoji == '⏳':
+                first_reaction_started.set()
+                await release_first_reaction.wait()
+        async def second_react(emoji):
+            if emoji == '⏳':
+                second_ack.set()
+        first.add_reaction.side_effect = first_react
+        second.add_reaction.side_effect = second_react
+        control._deliver_agent = AsyncMock()
+        control._agent_attention = AsyncMock(return_value='running')
+        tasks = []
+        try:
+            tasks.append(asyncio.create_task(control.on_message(first)))
+            await asyncio.wait_for(first_reaction_started.wait(), 1)
+            tasks.append(asyncio.create_task(control.on_message(second)))
+            await asyncio.wait_for(second_ack.wait(), 1)
+            control._deliver_agent.assert_not_awaited()
+            release_first_reaction.set()
+            await asyncio.gather(*tasks)
+            bodies = [c.args[1].splitlines()[-1] for c in control._deliver_agent.await_args_list]
+            self.assertEqual(bodies, ['first', 'first', 'second', 'second'])
+        finally:
+            release_first_reaction.set()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            await control.close()
+            control.db.close()
+
+    async def test_duplicate_during_group_delivery_does_not_clear_pending_feedback(self):
+        control = self.make_control()
+        original, duplicate = self.event('team original'), self.event('team duplicate')
+        entered, release = asyncio.Event(), asyncio.Event()
+        async def deliver(*args):
+            entered.set()
+            await release.wait()
+        control._deliver_agent = AsyncMock(side_effect=deliver)
+        control._agent_attention = AsyncMock(return_value='running')
+        task = asyncio.create_task(control.on_message(original))
+        try:
+            await asyncio.wait_for(entered.wait(), 1)
+            await control.on_message(duplicate)
+            duplicate.add_reaction.assert_not_awaited()
+            duplicate.remove_reaction.assert_not_awaited()
+            self.assertEqual(control._deliver_agent.await_count, 1)
+            original.remove_reaction.assert_not_awaited()
+            release.set()
+            await task
+            self.assertEqual(control._deliver_agent.await_count, 2)
+        finally:
+            release.set()
+            await asyncio.gather(task, return_exceptions=True)
+            await control.close()
+            control.db.close()
+
+
+    async def test_direct_agent_message_uses_processing_then_single_result(self):
+        event = self.event('<@1001> hello')
+        events = []
+        event.add_reaction.side_effect = lambda emoji: events.append(emoji)
+        event.remove_reaction.side_effect = lambda *args: events.append('clear')
+        await self.client.on_message(event)
+        self.assertEqual(events, ['⏳', 'clear', '✅'])
+        self.client._deliver_agent.assert_awaited_once()
+        self.assertEqual(self.client.pending_progress, set())
+
+    async def test_failure_removes_processing_before_cross(self):
+        control = self.make_control()
+        event = self.event('team hello')
+        event.reply = AsyncMock()
+        events = []
+        event.add_reaction.side_effect = lambda emoji: events.append(emoji)
+        event.remove_reaction.side_effect = lambda *args: events.append('clear')
+        control._deliver_agent = AsyncMock(side_effect=ConnectorError('delivery', 'uncertain'))
+        control._agent_attention = AsyncMock(return_value='running')
+        try:
+            await control.on_message(event)
+            self.assertEqual(events, ['⏳', 'clear', '❌'])
+            self.assertEqual(control.db.execute('SELECT status FROM inbound_receipts').fetchone()[0], 'attempted')
+            event.reply.assert_awaited_once()
+        finally:
+            await control.close()
+            control.db.close()
+
+    async def test_uncertain_progress_removal_does_not_add_second_reaction(self):
+        event = self.event('<@1001> hello')
+        event.remove_reaction.side_effect = asyncio.TimeoutError()
+        await self.client.on_message(event)
+        self.assertEqual([c.args[0] for c in event.add_reaction.await_args_list], ['⏳'])
+        event.remove_reaction.assert_awaited_once()
+        self.client._deliver_agent.assert_awaited_once()
+        self.assertEqual(self.client.db.execute('SELECT status FROM inbound_receipts').fetchone()[0], 'delivered')
+        self.assertEqual(self.client.pending_progress, set())
 
 
 if __name__ == '__main__':

@@ -91,6 +91,16 @@ Before a new agent's first start, setup marks only previously unseen own envelop
 uncertain states. The control-only profile has no outbox cutover. Durable inbound
 IDs are written before pane delivery and suppress retries across restarts. A
 success reaction means pane delivery, not agent acknowledgment or human reading.
+Every dedicated profile shows `⏳` after accepting its addressed message,
+including a group waiting behind earlier delivery. The pending reaction is
+removed before adding `✅` for completed delivery, `❌` for failure or `⚠️` for a
+warning. If Discord does not acknowledge removal, no second result reaction is
+added; local delivery and its retained status remain independent. Reaction API
+waits are bounded. Input identity admission precedes feedback, and reaction
+latency cannot reorder messages. Pending content is process-held; persistent
+IDs prevent blind replay after interruption rather than promising a new
+automatically replayed message queue.
+
 All profiles use independent process locks and the compatible shared native ledger.
 
 ## Files, permissions and readiness

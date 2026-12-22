@@ -121,6 +121,7 @@ class Connector(FreqDiscordClient):
         self.seen = set()
         self.rejected = set()
         self.delivery_lock = asyncio.Lock()
+        self.pending_progress = set()
         self.worker = None
         self.tree = app_commands.CommandTree(self)
         self.control_cache = (0.0, {})
@@ -160,8 +161,10 @@ class Connector(FreqDiscordClient):
         if self.bound_agent is None:
             return await super()._deliver_inbound(message)
         key = (str(self.site['application_id']), str(message.id))
-        self.db.execute('INSERT INTO inbound_receipts VALUES (?,?,?)', (*key, 'attempted'))
-        self.db.commit()
+        admitted = self.db.execute(
+            'SELECT status FROM inbound_receipts WHERE application_id=? AND message_id=?', key).fetchone()
+        if admitted != ('attempted',):
+            raise ConnectorError('delivery', 'Incoming message was not admitted; no delivery was attempted.')
         proxy = SimpleNamespace(content=self.addressed_content(message), id=message.id,
                                 attachments=message.attachments)
         # Failure or interruption leaves 'attempted' held across restarts.
@@ -354,10 +357,35 @@ class Connector(FreqDiscordClient):
         if not self.control_only:
             self.worker = asyncio.create_task(self.pump())
 
+    async def progress_reaction(self, message, clear=False):
+        """Bounded feedback cannot prevent delivery when the Discord reaction API fails."""
+        try:
+            operation = (message.remove_reaction('⏳', self.user) if clear
+                         else message.add_reaction('⏳'))
+            await asyncio.wait_for(operation, 2)
+            return True
+        except (discord.HTTPException, OSError, asyncio.TimeoutError):
+            print('DISCORD_PROGRESS_REACTION_FAILED action=' + ('clear' if clear else 'add'), flush=True)
+            return False
+
+    async def _result_reaction(self, message, reaction):
+        if self.bound_agent and reaction == '🚫':
+            reaction = '❌'
+        if message.id in self.pending_progress:
+            self.pending_progress.remove(message.id)
+            if not await self.progress_reaction(message, clear=True):
+                # Keep delivery independent, but do not add a second reaction
+                # when removal was not acknowledged by Discord.
+                return
+        await super()._result_reaction(message, reaction)
+
     async def on_message(self, message):
         if not self._is_authorized_message(message):
             return
-        async with self.delivery_lock:
+        # Admission contains no await: event-loop peers cannot claim the same
+        # identity before it is committed. Queued groups get feedback before
+        # waiting for the existing ordered delivery lock.
+        try:
             if self.bound_agent and self.db.execute(
                     'SELECT 1 FROM inbound_receipts WHERE application_id=? AND message_id=?',
                     (str(self.site['application_id']), str(message.id))).fetchone():
@@ -367,11 +395,33 @@ class Connector(FreqDiscordClient):
             self.seen.add(message.id)
             if len(self.seen) > 10000:
                 self.seen = {message.id}
-            try:
+            if self.bound_agent:
+                self.db.execute('INSERT INTO inbound_receipts VALUES (?,?,?)',
+                                (str(self.site['application_id']), str(message.id), 'attempted'))
+                self.db.commit()
+        except (OSError, sqlite3.Error):
+            await self._show_failure(message, ConnectorError(
+                'local storage', 'Incoming admission failed; delivery may be incomplete. Do not resend blindly.'))
+            return
+        if self.bound_agent:
+            self.pending_progress.add(message.id)
+        progress = asyncio.create_task(self.progress_reaction(message)) if self.bound_agent else None
+        try:
+            async with self.delivery_lock:
+                # Acquire in arrival order before awaiting the acknowledgment;
+                # a slower reaction must not reorder consecutive messages.
+                if progress:
+                    await progress
                 await super().on_message(message)
-            except OSError:
-                await self._show_failure(message, ConnectorError(
-                    'local storage', 'Local storage failed; delivery may be incomplete. Do not resend blindly.'))
+        except OSError:
+            await self._show_failure(message, ConnectorError(
+                'local storage', 'Local storage failed; delivery may be incomplete. Do not resend blindly.'))
+        finally:
+            if progress:
+                await progress
+                if message.id in self.pending_progress:
+                    self.pending_progress.remove(message.id)
+                    await self.progress_reaction(message, clear=True)
 
     async def close(self):
         if self.worker:

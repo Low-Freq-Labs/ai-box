@@ -1,3 +1,32 @@
+# Installer qualification — ai-box-sync-20261221-discord-r3
+
+Every dedicated agent profile and the standalone control bot now starts a
+bounded hourglass acknowledgment after persistent inbound identity admission,
+before an accepted message waits behind ordered delivery. A slower reaction
+cannot reorder messages. Native delivery still controls the final result.
+The hourglass is removed before adding a check, cross or warning. If removal
+is not acknowledged, no second result reaction is added; native delivery and
+its retained status are independent. Failed or uncertain delivery retains its
+no-replay boundary. Other operators and duplicate messages trigger neither
+feedback nor duplicate delivery. Pending bodies remain process-held; this is
+not a durable content replay queue.
+
+One hundred two isolated infrastructure checks pass:61 connector/control/login/
+dedicated,24 core/attachment and17 setup/enrollment. Added cases cover admission
+before feedback, queued feedback during delivery, slow-reaction ordering,
+duplicate admission during and after delivery, reaction timeout, failure cleanup,
+unauthorized input, direct-agent feedback, remove-before-result on success and
+failure, and no second reaction after uncertain removal. Dispatch stays ordered.
+
+The deployed update changes only owned communications programs, tests and docs.
+Bot connections are reloaded after active inbound deliveries finish. Agent
+sessions, credentials and retained ledgers remain unchanged. Native gateway
+readiness is verified separately. Actual operator timing and stop/start effects
+remain separately qualified by live operator tests; isolated tests do not prove
+those external outcomes. No full live installer, fresh-machine install or reboot
+is performed. Maintained hashes, deterministic builds, embedded hashes, redacted
+scans and actual release-download comparisons accompany publication.
+
 # Installer qualification — ai-box-sync-20261221-discord-r2
 
 Independent agent bot identities now coexist with a standalone control-only bot
