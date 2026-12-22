@@ -1,3 +1,40 @@
+# Installer qualification — ai-box-sync-20261221-discord-r2
+
+Independent agent bot identities now coexist with a standalone control-only bot
+for named-group messaging and fleet lifecycle commands. The control profile is
+explicitly rejected if it is a registered agent. It never pumps, reads, enrolls
+or posts agent reply outboxes. Individual bots keep their own sender/lifecycle
+scope. Only the coordinator admits group prefixes; named memberships remain
+operator-selected and team resolves to the current communications roster.
+Persistent inbound attempt/delivery guards and partial-failure no-replay remain.
+
+Generic staged enrollment accepts one hidden terminal token into Root-only
+storage, then a separate noninteractive apply reuses an accepted connection and
+checks intended/explicit application identity, exact operator ownership, intent,
+unique app binding and actual effective channel permissions before activation.
+Missing server access retains staged input. A new agent enrolls old own envelopes
+without posting history; a control-only profile has no agent outbox cutover.
+Private credentials and deployment/group/operator IDs remain excluded from source.
+
+Ninety-one isolated infrastructure checks pass:50 top-level connector/control/
+login/dedicated checks,24 core/attachment checks and17 setup/enrollment checks.
+They include actual-roster team expansion, exact named recipients, one router,
+control/agent separation, other-operator refusal, partial/ambiguous delivery,
+private input protections, identity/intent/member-permission refusal, duplicate
+application/coordinator refusal and cutover-before-enable. The dedicated test
+fixture now uses the correct async teardown, closing connections and restoring
+patches between cases.
+
+Native deployment preserves existing agent processes and the old shared hold.
+Operator questions are routed through Discord by maintained messaging guidance;
+this is not a claim that native Codex async tools were globally removed. Actual
+control-bot gateway authentication, group/UI interaction, fresh-machine install
+and reboot remain separately recorded deployment qualifications. Later Discord
+Unknown Message responses do not justify replay of retained original receipts.
+Source/installer parity, deterministic builds, manifest verification, redacted
+scans and actual release-download comparisons accompany publication. No full
+installer is rerun on the configured host.
+
 # Installer qualification — ai-box-sync-20261215-r1
 
 Startup messaging now supports an optional operator-owned instruction file for a

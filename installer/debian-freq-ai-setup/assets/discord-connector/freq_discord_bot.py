@@ -95,7 +95,10 @@ class FreqDiscordClient(discord.Client):
     async def _deliver_inbound(self, message: discord.Message) -> None:
         roster = discover_roster(self.config.coms_root)
         try:
-            groups = load_groups(self.config.groups_path)
+            groups = dict(load_groups(self.config.groups_path))
+            # "team" always includes the current communications roster, including
+            # agents added after a historical operator group snapshot.
+            groups['team'] = list(roster)
         except (OSError, ValueError) as error:
             raise ConnectorError('groups', 'group registry is unavailable or invalid') from error
         parsed = parse_inbound(message.content, tuple(sorted(set(roster) | set(groups))), len(message.attachments))

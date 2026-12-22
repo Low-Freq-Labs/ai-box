@@ -36,3 +36,14 @@ root environment with a more restrictive mask: ordinary agent accounts must be
 able to execute the shared vendor tools after an update. Site schedules may
 add maintenance locking and ordinary-user post-update checks; personal routing,
 keys and fleet-specific policies stay outside this public source tree.
+
+
+## Separate Discord control profile
+
+Agent identity and control-plane routing are distinct. A control-only profile
+has no Linux agent and no outbox pump; its explicit group/fleet roles cannot be
+attached to an agent profile. Stage new tokens privately, reuse a selected
+connection only after authenticated qualification, and preserve every historical
+posted/attempted/held state. Test exact group membership and actual-roster team
+expansion along with lifecycle/operator restrictions. Current native credentials,
+group members, Discord IDs and operator routing preferences stay site-private.

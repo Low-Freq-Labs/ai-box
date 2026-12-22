@@ -32,10 +32,13 @@ class DedicatedTests(unittest.IsolatedAsyncioTestCase):
         self.groups = patch('freq_discord_bot.load_groups', return_value={'team': [self.sender, 'other']})
         self.roster.start()
         self.groups.start()
+        self.connector_groups = patch('connector.load_groups', return_value={'team': [self.sender, 'other']})
+        self.connector_groups.start()
 
-    async def tearDown(self):
+    async def asyncTearDown(self):
         self.roster.stop()
         self.groups.stop()
+        self.connector_groups.stop()
         await self.client.close()
         self.client.db.close()
         self.temp.cleanup()
@@ -165,6 +168,115 @@ class DedicatedTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('footer', embed)
         self.assertNotIn('timestamp', embed)
         self.assertEqual(payload['allowed_mentions']['parse'], [])
+
+
+    async def test_group_and_fleet_roles_cannot_piggyback_on_an_agent(self):
+        for flags in ({'group_router': True}, {'fleet_controls': True},
+                      {'control_only': True, 'group_router': True, 'fleet_controls': True}):
+            with self.subTest(flags=flags), self.assertRaises(ValueError):
+                Connector(dict(self.config, **flags), 'fixture-only', self.root)
+
+    def make_control(self):
+        state = self.root / 'control-state'
+        state.mkdir()
+        config = dict(self.config, agent='operator-control', application_id=2002,
+                      control_only=True, group_router=True, fleet_controls=True)
+        return Connector(config, 'fixture-only', state)
+
+    async def test_control_profile_routes_only_named_group_members_once(self):
+        control = self.make_control()
+        control._deliver_agent = AsyncMock()
+        control._agent_attention = AsyncMock(return_value='running')
+        control._show_failure = AsyncMock()
+        groups = {'freq-devs': ['other'], 'idea-devs': [self.sender]}
+        try:
+            with patch('connector.load_groups', return_value=groups), patch('freq_discord_bot.load_groups', return_value=groups):
+                event = self.event('freq-devs hello')
+                await control.on_message(event)
+                await control.on_message(event)
+                await self.client.on_message(event)
+                self.assertEqual([c.args[0] for c in control._deliver_agent.await_args_list], ['other'])
+                self.client._deliver_agent.assert_not_awaited()
+                self.assertIn('Operator group message: freq-devs', control._deliver_agent.call_args.args[1])
+                await control.on_message(self.event('idea-devs hello', ident=112))
+                self.assertEqual(control._deliver_agent.call_args.args[0], self.sender)
+        finally:
+            await control.close()
+            control.db.close()
+
+    async def test_team_uses_actual_roster_including_new_agent(self):
+        control = self.make_control()
+        control._deliver_agent = AsyncMock()
+        control._agent_attention = AsyncMock(return_value='running')
+        try:
+            with patch('freq_discord_bot.discover_roster', return_value=(self.sender, 'other', 'new-agent')):
+                await control.on_message(self.event('team hello'))
+            self.assertEqual([c.args[0] for c in control._deliver_agent.await_args_list], [self.sender, 'other', 'new-agent'])
+        finally:
+            await control.close()
+            control.db.close()
+
+    async def test_control_profile_ignores_direct_agent_messages_and_never_reads_outbox(self):
+        control = self.make_control()
+        control._deliver_agent = AsyncMock()
+        try:
+            self.assertIsNone(control.addressed_content(self.event(self.sender + ' hi')))
+            self.assertIsNone(control.addressed_content(self.event('operator-control hi')))
+            with patch('connector.read_record') as read:
+                with self.assertRaisesRegex(ValueError, 'never read'):
+                    await control.deliver(self.root / 'not-readable')
+                read.assert_not_called()
+            with self.assertRaisesRegex(ValueError, 'do not post'):
+                await control.post_record(dict(sender=self.sender, title='fixture', message='hello'))
+            with self.assertRaisesRegex(ValueError, 'do not enroll'):
+                hold_existing(control.site, self.root)
+            self.assertEqual(control.addressed_content(self.event('<@2002> team hi')), 'team hi')
+        finally:
+            await control.close()
+            control.db.close()
+
+    async def test_partial_group_failure_remains_attempted_without_replay(self):
+        control = self.make_control()
+        control._deliver_agent = AsyncMock(side_effect=[None, ConnectorError('delivery', 'uncertain')])
+        control._agent_attention = AsyncMock(return_value='running')
+        control._show_failure = AsyncMock()
+        try:
+            event = self.event('team hello')
+            await control.on_message(event)
+            self.assertEqual(control.db.execute('SELECT status FROM inbound_receipts').fetchone()[0], 'attempted')
+            await control.on_message(event)
+            self.assertEqual(control._deliver_agent.await_count, 2)
+            control._show_failure.assert_awaited_once()
+        finally:
+            await control.close()
+            control.db.close()
+
+    async def test_control_profile_fleet_management_rejects_other_operator_before_rpc(self):
+        control = self.make_control()
+        control.control = AsyncMock()
+        event = SimpleNamespace(user=SimpleNamespace(id=999, bot=False), guild_id=456, channel_id=789,
+                                response=SimpleNamespace(send_message=AsyncMock(), defer=AsyncMock()))
+        try:
+            await control.management(event, 'stop', 'other')
+            control.control.assert_not_awaited()
+            event.response.send_message.assert_awaited_once_with('Not authorized here.', ephemeral=True)
+        finally:
+            await control.close()
+            control.db.close()
+
+    async def test_explicit_fleet_role_expands_team_controls_without_weakening_agent_default(self):
+        control = self.make_control()
+        control.control = AsyncMock(side_effect=[{'ok': True, 'agents': {self.sender: 'running', 'other': 'running'}},
+                                                {'ok': True}, {'ok': True}])
+        try:
+            result = await control.control_team('stop')
+            self.assertTrue(result['ok'])
+            self.assertEqual(control.control.await_args_list[0].args, ('list',))
+            self.assertEqual({c.args for c in control.control.await_args_list[1:]}, {('stop', self.sender), ('stop', 'other')})
+            self.assertFalse((await self.client.control_team('stop'))['ok'])
+        finally:
+            await control.close()
+            control.db.close()
 
 
 if __name__ == '__main__':

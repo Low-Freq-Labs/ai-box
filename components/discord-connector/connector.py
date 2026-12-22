@@ -20,6 +20,7 @@ import discord
 from discord import app_commands
 from datetime import datetime, timezone
 from freq_discord_bot import FreqDiscordClient
+from freq_groups import load_groups
 from freq_discord_core import ConnectorConfig, ConnectorError, color_for
 
 NAME = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
@@ -83,6 +84,21 @@ def read_record(path, agents):
 class Connector(FreqDiscordClient):
     def __init__(self, config, token, state):
         self.bound_agent = config.get('agent')
+        self.group_router = config.get('group_router', False)
+        if type(self.group_router) is not bool:
+            raise ValueError('group_router must be a boolean')
+        self.fleet_controls = config.get('fleet_controls', False)
+        if type(self.fleet_controls) is not bool:
+            raise ValueError('fleet_controls must be a boolean')
+        self.control_only = config.get('control_only', False)
+        if type(self.control_only) is not bool:
+            raise ValueError('control_only must be a boolean')
+        if self.control_only and not (self.bound_agent and self.group_router and self.fleet_controls):
+            raise ValueError('Control-only profiles require an explicit profile, group router and fleet controls')
+        if (self.group_router or self.fleet_controls) and not self.control_only:
+            raise ValueError('Group and fleet roles require a separate control-only profile')
+        if self.control_only and self.bound_agent in roster(config['coms_root']):
+            raise ValueError('The control profile must not be a registered agent')
         if self.bound_agent is not None:
             if (not isinstance(self.bound_agent, str) or not NAME.fullmatch(self.bound_agent)
                     or self.bound_agent in ('sonny', 'freq-discord', 'team')):
@@ -116,9 +132,20 @@ class Connector(FreqDiscordClient):
         text = message.content
         mention = re.match(r'^\s*<@!?' + re.escape(str(self.site['application_id'])) + r'>\s*[:,]?\s*(.*)$', text, re.S)
         if mention:
-            return self.bound_agent + ' ' + mention[1]
-        if re.match(r'^\s*' + re.escape(self.bound_agent) + r'(?:[:,])?(?:\s|$)', text, re.I):
+            if self.control_only:
+                text = mention[1]
+            else:
+                return self.bound_agent + ' ' + mention[1]
+        if not self.control_only and re.match(r'^\s*' + re.escape(self.bound_agent) + r'(?:[:,])?(?:\s|$)', text, re.I):
             return text
+        if self.group_router:
+            prefix = re.match(r'^\s*([A-Za-z][A-Za-z0-9_-]*)(?:[:,])?(?:\s|$)', text)
+            if prefix:
+                name = prefix[1].lower()
+                if name == 'team' or name in load_groups(self.config.groups_path):
+                    return text
+        if self.control_only:
+            return None
         reference = getattr(message, 'reference', None)
         author = getattr(getattr(reference, 'resolved', None), 'author', None)
         if author and author.bot and str(author.id) == str(self.site['application_id']):
@@ -145,7 +172,8 @@ class Connector(FreqDiscordClient):
         return warnings
 
     async def control(self, action, agent=None):
-        if self.bound_agent and action != 'list' and agent != self.bound_agent:
+        if (self.bound_agent and not self.fleet_controls and action != 'list'
+                and agent != self.bound_agent):
             return {'ok': False, 'message': f'This bot handles only {self.bound_agent}.'}
         request = {'action': action}
         if agent is not None:
@@ -160,7 +188,7 @@ class Connector(FreqDiscordClient):
                 writer.close()
                 await writer.wait_closed()
         result = await asyncio.wait_for(exchange(), 35)
-        if self.bound_agent and action == 'list' and isinstance(result, dict) and result.get('ok'):
+        if self.bound_agent and not self.fleet_controls and action == 'list' and isinstance(result, dict) and result.get('ok'):
             result['agents'] = {k: v for k, v in result.get('agents', {}).items() if k == self.bound_agent}
             result['attention'] = {k: v for k, v in result.get('attention', {}).items() if k == self.bound_agent}
         return result
@@ -200,7 +228,7 @@ class Connector(FreqDiscordClient):
         """Expand an explicitly typed target through the existing lifecycle bridge."""
         if action not in ('start', 'stop'):
             raise ValueError('Unsupported team action')
-        if self.bound_agent:
+        if self.bound_agent and not self.fleet_controls:
             return {'ok': False, 'message': f'This bot handles only {self.bound_agent}; use its agent name.'}
         listed = await self.control('list')
         if not isinstance(listed, dict):
@@ -323,7 +351,8 @@ class Connector(FreqDiscordClient):
                     async with session.delete(url + '/' + command['id'], headers=headers) as response:
                         if response.status != 204:
                             raise RuntimeError('Cannot retire previous /msg command')
-        self.worker = asyncio.create_task(self.pump())
+        if not self.control_only:
+            self.worker = asyncio.create_task(self.pump())
 
     async def on_message(self, message):
         if not self._is_authorized_message(message):
@@ -364,6 +393,8 @@ class Connector(FreqDiscordClient):
         print('DISCORD_CONNECTED', flush=True)
 
     async def post_record(self, record):
+        if self.control_only:
+            raise ValueError('Control-only profiles do not post agent replies')
         sender = record['sender']
         # Identity files are root-owned; read the color on each post so newly
         # created agents need no connector restart or copied color registry.
@@ -405,6 +436,8 @@ class Connector(FreqDiscordClient):
                 return str(receipt['id'])
 
     async def deliver(self, path):
+        if self.control_only:
+            raise ValueError('Control-only profiles never read agent outboxes')
         record, meta, digest = read_record(path, roster(self.site['coms_root']))
         if self.bound_agent and record['sender'] != self.bound_agent:
             raise ValueError('Outbox sender does not belong to this bot')
@@ -454,6 +487,8 @@ class Connector(FreqDiscordClient):
 
 
 def hold_existing(config, state):
+    if config.get('control_only'):
+        raise ValueError('Control-only profiles do not enroll agent outboxes')
     """Enroll a new identity without publishing pre-cutover queued messages."""
     agent = config.get('agent')
     if not isinstance(agent, str) or not NAME.fullmatch(agent):

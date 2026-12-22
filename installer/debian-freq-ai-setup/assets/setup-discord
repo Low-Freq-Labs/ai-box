@@ -11,6 +11,10 @@ import re
 import subprocess
 import sys
 import tempfile
+import stat
+import fcntl
+import urllib.request
+import urllib.error
 
 ROOT = Path('/opt/freq-agents')
 CONFIG = Path('/etc/freq-ai-setup/discord')
@@ -108,19 +112,224 @@ def prepare():
     return values
 
 
+def secure_directory(path):
+    meta = path.lstat()
+    if (path.resolve() != path or not stat.S_ISDIR(meta.st_mode)
+            or meta.st_uid != 0 or meta.st_mode & 0o022):
+        raise RuntimeError('Discord configuration directory must be Root-owned and nonwritable by peers')
+
+
+def read_private(path, token=False):
+    secure_directory(path.parent)
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, 'rb') as stream:
+        meta = os.fstat(stream.fileno())
+        if (not stat.S_ISREG(meta.st_mode) or meta.st_uid != 0 or meta.st_nlink != 1
+                or meta.st_mode & (0o077 if token else 0o027)):
+            raise RuntimeError('Unsafe Discord configuration or credential metadata')
+        data = stream.read(1048577)
+    if len(data) > 1048576:
+        raise RuntimeError('Discord configuration input is too large')
+    return data.decode('utf-8')
+
+
+def staged_path(profile):
+    return CONFIG / (profile + '-token.pending')
+
+
+def require_new_profile(profile):
+    for suffix in ('.json', '.token'):
+        if os.path.lexists(CONFIG / 'agents' / (profile + suffix)):
+            raise RuntimeError('Profile already exists; use a separately selected credential-rotation workflow')
+
+
+def stage_token(profile):
+    secure_directory(CONFIG)
+    secure_directory(CONFIG / 'agents')
+    require_new_profile(profile)
+    target = staged_path(profile)
+    if os.path.lexists(target):
+        raise RuntimeError('A token is already staged; nothing was overwritten')
+    if not sys.stdin.isatty():
+        raise RuntimeError('Use an operator terminal for the hidden token prompt; nothing was saved')
+    token = getpass.getpass('Paste ' + profile + ' bot token (hidden), then Enter: ').strip()
+    if len(token) < 30 or any(c.isspace() for c in token):
+        raise RuntimeError('Token format invalid; nothing was saved')
+    fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, 'w') as stream:
+        os.fchmod(stream.fileno(), 0o600)
+        stream.write(token + '\n')
+        stream.flush()
+        os.fsync(stream.fileno())
+    directory = os.open(CONFIG, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
+    print('TOKEN_SAVED_PRIVATELY. Tell your infrastructure agent: ' + profile + ' token saved.')
+    print('No Discord connector was started.')
+
+
+def discord_get(route, token):
+    request = urllib.request.Request('https://discord.com/api/v10/' + route,
+        headers={'Authorization': 'Bot ' + token, 'User-Agent': 'AI-box dedicated bot enrollment'})
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            data = response.read(1048577)
+    except urllib.error.HTTPError as error:
+        raise RuntimeError('Discord qualification HTTP ' + str(error.code)) from None
+    if len(data) > 1048576:
+        raise RuntimeError('Discord qualification response is too large')
+    return json.loads(data)
+
+
+def qualify_staged(profile, reference, token, expected_application=None):
+    bot = discord_get('users/@me', token)
+    app = discord_get('oauth2/applications/@me', token)
+    app_id = str(app.get('id', ''))
+    if (not re.fullmatch(r'[1-9][0-9]{14,19}', app_id) or bot.get('bot') is not True
+            or str(bot.get('id')) != app_id or str(app.get('owner', {}).get('id')) != str(reference['user_id'])):
+        raise RuntimeError('Bot/application identity or operator ownership does not match the selected connection')
+    if expected_application:
+        if app_id != expected_application:
+            raise RuntimeError('Token does not match the expected application ID')
+    else:
+        normalize = lambda value: re.sub(r'[-_\s]+', ' ', value).strip().casefold()
+        expected = normalize(profile)
+        if not any(re.match(re.escape(expected) + r'(?:\b|$)', normalize(value))
+                   for value in (app.get('name', ''), bot.get('username', ''))):
+            raise RuntimeError('Bot name does not identify this profile; supply --application-id explicitly')
+    if not int(app.get('flags', 0)) & ((1 << 18) | (1 << 19)):
+        raise RuntimeError('Enable Message Content Intent for this bot before connecting')
+    for path in (CONFIG / 'agents').glob('*.json'):
+        other = json.loads(read_private(path))
+        if str(other.get('application_id')) == app_id:
+            raise RuntimeError('That application is already bound to another profile')
+    guild, channel_id = str(reference['guild_id']), str(reference['channel_id'])
+    invite = ('https://discord.com/oauth2/authorize?client_id=' + app_id
+              + '&scope=bot%20applications.commands&permissions=117824&guild_id=' + guild
+              + '&disable_guild_select=true')
+    try:
+        channel = discord_get('channels/' + channel_id, token)
+        member = discord_get('guilds/' + guild + '/members/' + app_id, token)
+        roles = discord_get('guilds/' + guild + '/roles', token)
+    except RuntimeError as error:
+        raise RuntimeError(str(error) + '. Invite this bot and grant channel access: ' + invite) from None
+    if str(channel.get('guild_id')) != guild:
+        raise RuntimeError('Selected channel belongs to another server')
+    ids = {guild, *map(str, member.get('roles', []))}
+    permissions = 0
+    for role in roles:
+        if str(role['id']) in ids:
+            permissions |= int(role['permissions'])
+    if not permissions & 8:
+        overwrites = channel.get('permission_overwrites', [])
+        for item in overwrites:
+            if str(item['id']) == guild and int(item['type']) == 0:
+                permissions = permissions & ~int(item['deny']) | int(item['allow'])
+        deny = allow = 0
+        for item in overwrites:
+            if str(item['id']) != guild and str(item['id']) in ids and int(item['type']) == 0:
+                deny |= int(item['deny'])
+                allow |= int(item['allow'])
+        permissions = permissions & ~deny | allow
+        for item in overwrites:
+            if str(item['id']) == app_id and int(item['type']) == 1:
+                permissions = permissions & ~int(item['deny']) | int(item['allow'])
+        if permissions & 117824 != 117824:
+            raise RuntimeError('Required channel permissions are missing. Grant member access: ' + invite)
+    return int(app_id)
+
+
+def apply_staged(profile, connection, control_only=False, expected_application=None):
+    with open('/run/lock/freq-ai-maintenance.lock', 'rb') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return _apply_staged(profile, connection, control_only, expected_application)
+
+
+def _apply_staged(profile, connection, control_only=False, expected_application=None):
+    if not connection or not re.fullmatch(r'[a-z][a-z0-9-]{0,31}', connection):
+        raise RuntimeError('Choose an accepted --connection profile whose operator/server/channel will be reused')
+    secure_directory(CONFIG)
+    secure_directory(CONFIG / 'agents')
+    require_new_profile(profile)
+    reference = json.loads(read_private(CONFIG / 'agents' / (connection + '.json')))
+    for key in ('user_id', 'guild_id', 'channel_id'):
+        if not re.fullmatch(r'[1-9][0-9]{14,19}', str(reference.get(key, ''))):
+            raise RuntimeError('Invalid identity in the selected connection')
+    token = read_private(staged_path(profile), token=True).strip()
+    if len(token) < 30 or any(c.isspace() for c in token):
+        raise RuntimeError('Invalid staged token format')
+    app_id = qualify_staged(profile, reference, token, expected_application)
+    if control_only:
+        for path in (CONFIG / 'agents').glob('*.json'):
+            other = json.loads(read_private(path))
+            if (other.get('control_only') or other.get('group_router') or other.get('fleet_controls')) and all(
+                    other.get(key) == reference[key] for key in ('user_id', 'guild_id', 'channel_id')):
+                raise RuntimeError('A control/group router already exists for this connection')
+    config = {key: reference[key] for key in ('user_id', 'guild_id', 'channel_id', 'coms_root', 'outbox', 'dev_msg')}
+    config.update(agent=profile, application_id=app_id, cutover_enrolled=False,
+                  control_only=control_only, group_router=control_only, fleet_controls=control_only)
+    gid = grp.getgrnam('freq-discord').gr_gid
+    config_path = CONFIG / 'agents' / (profile + '.json')
+    token_path = CONFIG / 'agents' / (profile + '.token')
+    service = 'freq-discord@' + profile + '.service'
+    if not (UNIT_ROOT / 'freq-discord@.service').is_file() or not (ROOT / 'discord-venv/bin/python').is_file():
+        raise RuntimeError('Dedicated connector is not prepared; no profile was written')
+    atomic(config_path, json.dumps(config, indent=2) + '\n', 0o640, gid)
+    atomic(token_path, token + '\n', 0o600)
+    if not control_only:
+        run('runuser', '-u', 'freq-discord', '--', 'env',
+            'FREQ_DISCORD_CONFIG=' + str(config_path), 'FREQ_DISCORD_AGENT=' + profile,
+            str(ROOT / 'discord-venv/bin/python'), str(ROOT / 'discord-connector/connector.py'), '--hold-existing')
+    config['cutover_enrolled'] = True
+    atomic(config_path, json.dumps(config, indent=2) + '\n', 0o640, gid)
+    run('systemctl', 'enable', '--now', service)
+    run('systemctl', 'is-active', '--quiet', service)
+    if read_private(token_path, token=True).strip() != token:
+        raise RuntimeError('Credential readback mismatch; retain staged input for recovery')
+    staged_path(profile).unlink()
+    print('DISCORD_CONNECTED: ' + profile + '. Other profiles and old message history were preserved.')
+
+
 def main():
     parser = argparse.ArgumentParser(description='Connect or reconfigure your Discord bot for FREQ agents.')
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument('--prepare-only', action='store_true', help='install without asking for a token or going online')
     modes.add_argument('--configure-only', action='store_true', help='change IDs/token without reinstalling the connector')
+    modes.add_argument('--stage-token', action='store_true', help='save one new private token; never connect')
+    modes.add_argument('--apply-staged', action='store_true', help='qualify and connect a staged new bot without prompts')
     parser.add_argument('--agent', help='configure one registered agent with its own bot identity')
+    parser.add_argument('--control-profile', help='standalone control bot profile; creates no Linux agent')
+    parser.add_argument('--connection', help='accepted profile providing operator/server/channel for --apply-staged')
+    parser.add_argument('--application-id', help='explicit expected application ID when its name differs from the profile')
     args = parser.parse_args()
     if os.geteuid() != 0:
         os.execvp('sudo', ['sudo', '--', sys.argv[0], *sys.argv[1:]])
+    if args.control_profile:
+        if args.agent or not (args.stage_token or args.apply_staged):
+            raise RuntimeError('--control-profile is only for staged standalone control-bot enrollment')
+        if (not re.fullmatch(r'[a-z][a-z0-9-]{0,31}', args.control_profile)
+                or args.control_profile in ('team', 'sonny', 'root', 'freq-discord')
+                or (AGENTS / (args.control_profile + '.conf')).exists()):
+            raise RuntimeError('Choose a separate control profile name, not a Linux agent')
+        if args.stage_token:
+            stage_token(args.control_profile)
+        else:
+            apply_staged(args.control_profile, args.connection, True, args.application_id)
+        return
     if args.agent and (not re.fullmatch(r'[a-z][a-z0-9-]{0,31}', args.agent)
                        or args.agent in ('sonny', 'freq-discord', 'team')
                        or not (AGENTS / (args.agent + '.conf')).is_file()):
         raise RuntimeError('Choose one registered agent for its dedicated bot')
+    if args.stage_token or args.apply_staged:
+        if not args.agent:
+            raise RuntimeError('Choose --agent or --control-profile for staged enrollment')
+        if args.stage_token:
+            stage_token(args.agent)
+        else:
+            apply_staged(args.agent, args.connection, False, args.application_id)
+        return
     if args.configure_only:
         if not CONFIG.is_dir() or not (ROOT / 'discord-venv/bin/python').is_file():
             raise RuntimeError('Discord is not prepared; run setup-discord first')

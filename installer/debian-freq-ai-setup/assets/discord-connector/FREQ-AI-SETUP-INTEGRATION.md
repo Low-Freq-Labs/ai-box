@@ -25,3 +25,16 @@ media directories. `level-set` removes generated services and state. The
 standalone `freq-ai-setup` contains these sources. Do not run the upstream
 standalone installer alongside this integration: it uses another service name
 and different configuration paths.
+
+
+## Independent profiles and standalone controls
+
+The `freq-discord@.service` template loads one Root-only credential per selected
+profile. Individual profiles bind their own agent sender and lifecycle scope.
+A separate control-only profile has no Linux agent/inbox and never runs an
+outbox pump. Its explicit fleet role uses the same operator-authenticated control
+bridge, while its single group router delivers selected groups exactly once.
+`team` resolves to every current communications recipient; named groups retain
+their operator-selected membership. Staged token/apply modes reuse an existing
+connection without exposing credentials or clearing historical holds. See the
+[profile and control setup](README.md).

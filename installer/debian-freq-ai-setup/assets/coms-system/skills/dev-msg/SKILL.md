@@ -30,6 +30,13 @@ Before sending, split any paragraph that mixes distinct topics. Pass real newlin
 characters inside the single full-message argument, not literal `\\n` text.
 Headings and section counts depend on the message; omit irrelevant sections.
 
+When the operator is speaking through Discord, ask questions through `dev-msg
+sonny` in that conversation rather than an unattended terminal question widget.
+If an answer is required, wait for the explicit reply while continuing independent
+authorized work. Put exact text the operator needs to copy in fenced code blocks,
+with separate blocks for separate steps and explanatory prose outside. Never ask
+for a secret in Discord; credential entry is a separately agreed private prompt.
+
 Follow these rules:
 
 - Supply the recipient's lowercase Linux agent name.

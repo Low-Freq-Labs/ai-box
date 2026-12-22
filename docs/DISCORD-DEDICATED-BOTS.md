@@ -1,24 +1,25 @@
-# Dedicated Discord bot profiles
+# Dedicated Discord bots and independent controls
 
-The optional dedicated-agent mode binds each real bot application to one registered
-agent. Its application/operator/server/channel IDs and token are deployment state,
-never public source. See the [connector setup](../components/discord-connector/README.md).
+Each registered agent has an independently selected application/token and its own
+bot profile. A standalone control-only application handles fleet lifecycle and
+named-group routing; it creates no Linux agent and never reads agent outboxes.
+The profiles may share one operator-selected channel. Actual IDs, tokens, operator
+authority and group membership are deployment state, never public source.
 
-The portable installer includes the service template and matching setup command.
-An existing installation may update the connector, setup helper and service
-template individually; do not rerun the full installer to synchronize them. Keep
-the old shared-bot hold, token, delivery ledger and uncertain deliveries intact.
-Only the newly selected instance is enabled and started. Enroll existing messages
-before first activation, then authenticate and verify an actual new inbound and
-outbound exchange. Per-member channel permission overrides are supported normally.
+See the [connector guide](../components/discord-connector/README.md) for generic
+hidden-token staging, noninteractive authenticated apply, per-agent and standalone
+control setup, exact group delivery, history preservation and qualification limits.
+The installer includes the matching template/helper/components. Synchronize owned
+files individually on a configured host; never rerun the full installer there.
 
-Recovery stops/disables only the new instance. Restore exact accepted program
-before-images when no newer deployment would be overwritten. Retain profile/token
-and the shared ledger; never roll a ledger back over newer posted/attempted states.
-Older held/uncertain records need a separately reviewed original-identity decision,
-not automatic replay. Do not change bot or operator IDs to bypass a refusal.
+Only selected new instances start. A new agent enrolls previous own envelopes as
+held before activation, with no historical replay. A control-only instance has
+no agent outbox to enroll. Group fanout is admitted only by the coordinator;
+`team` uses the complete current roster. Partial failure retains uncertainty.
 
-Qualification includes dedicated sender isolation, explicit addressing, peer and
-group refusal, pre-cutover holds, original-identity ambiguous outcomes, persistent
-inbound deduplication, setup cancellation and enrollment-before-start. Offline
-fixtures do not establish live Discord or clean-machine acceptance.
+Recovery stops/disables only the affected profile. Preserve credentials and the
+shared ledger; never roll it back over newer writes. Original posted/attempted
+receipts and owner readbacks remain useful evidence when a later Discord GET
+returns Unknown Message. Do not infer fresh remote-author verification from that
+error or replay the message to manufacture proof. Native affected-client checks,
+clean installation and reboot remain distinct acceptance scopes.
