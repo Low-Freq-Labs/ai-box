@@ -59,3 +59,28 @@ group members, Discord IDs and operator routing preferences stay site-private.
 ## Root capacity alarms and retention
 
 Maintain disk_alert.py, its service/timer, installation integration, meaningful threshold/delivery checks, storage-budget skill and matching common instruction templates together. The operator-selected disk-alert.json and alert state/delivery IDs are site runtime data and must never be embedded in a portable release. Current policy and qualification are documented in installer/debian-freq-ai-setup/assets/host-admin/{disk-alert.md,storage-retention.md}; generic portable installation does not infer recipients or enable unconfigured personal alerts. Preserve the root emergency reservoir and admission semantics.
+
+## Isolated immutable runtime dependencies
+
+A supported owner tool's declared Root-owned immutable runtime dependency is a
+platform prerequisite, distinct from another agent's private files. Diagnose the
+actual owner-process failure using both Unix permissions and inherited sandbox
+rules. Preserve private-home isolation and scope any selected correction to the
+required owner, fixed dependency and operation. Broad directory grants, copied
+application helpers and privileged verifier proxies are not repairs for a
+missing narrow platform dependency.
+
+Keep reviewed site-policy source, installed binary/build pins, authority and
+current rollback privately maintained. Portable baseline policy remains separate;
+public source and installer qualification must explicitly exclude the site grant.
+Before updating a native sandbox or planning a reinstall, consult the current
+override record and reconcile it deliberately instead of overwriting it with a
+generic baseline. Do not rerun the full installer to synchronize a single repair.
+
+Stage and compile outside the existing entry lock, verify bounded native
+replacements under the same lock inode and release it before owner lifecycle
+work. An existing domain cannot be relaxed by reattaching it or spawning children.
+Use the supported normal lifecycle, owner checkpoint and genuine fresh context;
+then obtain actual owner access and negative isolation results. A source review,
+Root-readable file or successful build cannot replace those observations.
+Restoring old policy does not revoke already admitted contexts or bytes read.

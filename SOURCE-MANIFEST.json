@@ -1,9 +1,9 @@
 {
-  "snapshot": "ai-box-sync-20261222-capacity-r2",
+  "snapshot": "2026-12-22 immutable runtime dependency maintenance guidance",
   "scope": "Maintained AI-Box infrastructure and portable installer only. Runtime credentials, site-specific grants, live board/messages/session data, private homes and project applications excluded.",
   "original_bundle_sha256": "7a3a6b4a360ab5e677b35135fe53056d6fd3701422db3e1d4debac75914c4142",
   "initial_public_commit": "41927c96f5c064de61cba095c312ced1f2dd69de",
-  "previous_source_commit": "f3a496aa6eea245538b9e0b5f35ecdaef4b37093",
+  "previous_source_commit": "c7b7b53a7285c1a7296df4909c00a9185af3688a",
   "files": [
     {
       "path": "README.md",
@@ -657,8 +657,8 @@
     },
     {
       "path": "docs/SOURCE-MAINTENANCE.md",
-      "sha256": "bfcc1fdba833705343f2dd4eb494992354021ad33b614782a2fc1daecf06a01f",
-      "bytes": 7384
+      "sha256": "3c80f1f605a9c792493d1f0a8a484bac5f50763b488a77a3f71d39d6e8b861a2",
+      "bytes": 8965
     },
     {
       "path": "docs/installed-templates/agent-autostart",
@@ -727,8 +727,8 @@
     },
     {
       "path": "installer/QUALIFICATION.md",
-      "sha256": "f65cbaa804029499a83e97be3dbb84c606f52c4ec6da2f8707cc5c243b418d9a",
-      "bytes": 17439
+      "sha256": "20ff6df0b03a7dffb219fce51364baca6d04af5f4c75815090e8b8881e6e5a0d",
+      "bytes": 18397
     },
     {
       "path": "installer/build-installer.py",
@@ -2062,8 +2062,8 @@
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/vm-admin/skills/vm-admin/SKILL.md",
-      "sha256": "8758c8156c5d20006d94d1ac23a4094ccef5bcc4d07da07eca16f5ab0d761dbd",
-      "bytes": 3666
+      "sha256": "7f699f7559e6cc4e3b747123a5e95295f0456bf09fdc6e0b1af9f6d4ab2a39e0",
+      "bytes": 5460
     },
     {
       "path": "installer/debian-freq-ai-setup/assets/vm-admin/skills/vm-admin/agents/openai.yaml",

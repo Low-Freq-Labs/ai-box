@@ -225,3 +225,19 @@ enabled. No full installer or reboot was run. Deterministic build, maintained
 and embedded hashes, public-data exclusion and actual release asset download
 verification accompany publication. These checks do not qualify a fresh
 installation, restore, future load or physical-host storage repair.
+
+## December22 immutable runtime dependency maintenance guidance
+
+The portable VM administration skill and source-maintenance documentation now
+describe narrow immutable system dependencies, inherited sandbox diagnosis,
+same-inode entry locking, fresh normal owner contexts and private site-override
+maintenance. The portable sandbox source and its default permissions are
+unchanged; this release grants no site-specific owner or path access.
+
+Documentation/skill source hashes, embedded payload hashes and deterministic
+installer construction qualify distribution parity. A separately authorized
+private host correction has its own actual build, installed bytes, original
+runner closure and fresh native runner facts. Its owner access/isolation and
+application results remain separately recorded; they are not inferred from this
+public documentation release. No full installer, reboot or fresh-machine
+installation was performed for these guidance changes.

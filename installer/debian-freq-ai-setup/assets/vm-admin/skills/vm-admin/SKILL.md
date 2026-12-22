@@ -66,3 +66,32 @@ wrapper to avoid collecting secrets.
 This is guest administration. If ai-box or SSH cannot run, this transport
 cannot repair it from inside the guest; use your existing operator/cluster
 access. Do not claim the VM can recover itself while powered off.
+
+## Sandboxed runtime dependencies
+
+When a supported owner tool cannot open a declared immutable system dependency,
+record its exact path, caller identity, open flags and error before changing
+anything. Check both Unix permissions and the caller's inherited sandbox. A
+readable mode alone does not establish access from that process. Preserve peer
+home and file isolation; do not substitute a privileged tool invocation for the
+owner's normal workflow.
+
+For an explicitly selected sandbox repair, keep permissions limited to the
+required owner, fixed Root-owned immutable dependency and operation. Verify
+single-link regular files, safe ancestors, exact reviewed source and rollback
+pins. Build and stage outside the existing maintenance-entry lock; replace and
+read back native targets under that same existing lock inode, then release it
+before lifecycle actions or owner checks. Keep current small recovery material.
+
+Existing processes retain their old sandbox. Coordinate a genuinely fresh
+normal owner context through the supported lifecycle and an owner checkpoint;
+reattaching a session or starting a child cannot relax inherited restrictions.
+The affected owner verifies actual dependency access and continued denial of
+unselected neighboring paths through normal tools. Do not run project verifiers
+as Root or restart unrelated agents. Rollback does not revoke live contexts.
+
+Maintain approved site-specific source overrides and installation pins privately,
+separate from portable defaults. Consult that record before native policy updates
+or reinstall planning; never silently overwrite an active site override or export
+its owner/path grant in a generic release. Source/build checks alone do not prove
+fresh-context access, isolation, application behavior or a clean installation.
