@@ -1,0 +1,5 @@
+#!/usr/bin/python3 -I
+import sys
+sys.path.insert(0, '/opt/freq-agents/discord-connector')
+from attachments import main
+raise SystemExit(main())

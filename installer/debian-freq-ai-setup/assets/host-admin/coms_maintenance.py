@@ -98,6 +98,11 @@ def dispatch(b,r,actor,uid,operator,state):
         b.fields(r,'area action message expected_revision approval')
         value=lookup(b.agents(),r['message'])
         b.require(value['revision']==r['expected_revision'],'Stale receipt revision')
+        if value.get('discord_boundary')=='ATTACHMENT_LOCAL_REFUSED' and value.get('discord_message_id') is None:
+            b.require(value.get('downstream_state')=='DELIVERY_UNCERTAIN' and value.get('discord_attachment',{}).get('status')=='LOCAL_REFUSED_NO_POST' and type(value.get('discord_attachment',{}).get('post_attempts')) is int and value['discord_attachment']['post_attempts']==0, 'Missing proven pre-HTTP refusal')
+            b.require(isinstance(r['approval'],str) and r['approval']==grant['approval'] if not operator else bool(r['approval']), 'Retry requires the scoped approval reference')
+            audit(b,actor,'COMS_ATTACHMENT_LOCAL_RETRY',{'message_id':value['message_id'],'approval':r['approval'],'scope':grant['scope'],'before_revision':value['revision']})
+            return ledger('retry-local',value['filename'])
         b.require(value.get('downstream_state') not in ('DELIVERY_UNCERTAIN','DISCORD_POSTED'),'Remote post is uncertain or already posted; retry refused')
         b.require(value['state'] in ('NOT_STORED','NOTIFICATION_PENDING','DURABLY_STORED'),'Original message is not proven retryable')
         b.require(isinstance(r['approval'],str) and r['approval']==grant['approval'] if not operator else bool(r['approval']), 'Retry requires the scoped approval reference')

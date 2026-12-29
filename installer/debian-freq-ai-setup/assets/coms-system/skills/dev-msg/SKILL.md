@@ -70,3 +70,45 @@ dev-msg --idempotency-key UNIQUE_LOGICAL_MESSAGE_KEY --body-file /path/to/messag
 the existing receipt without resending; changed content with that key is refused.
 `EXISTING` is not a new delivery acknowledgment. Keep title/key identity stable,
 inspect the receipt, and route recovery to the granted comms administrator.
+
+## Reviewed media attachments to Sonny
+
+When the operator has enabled standing attachment access for your account, use
+this own-user route for a reviewed correction, screenshot or art-update file:
+
+```bash
+dev-attach --idempotency-key UNIQUE_LOGICAL_DELIVERY --file /home/freq-agents/projects/PROJECT/public-delivery/update.png --sha256 EXACT_SHA256 sonny 'Update title' 'Reviewed update caption'
+```
+
+Send exactly one caller-owned published PNG/JPEG/WebP/GIF/MP4, at most10MiB,
+with an exact hash. The file must be regular, single-link and public-readable;
+all shared-output ancestors must be traversable. Private homes, credentials,
+peer-owned files, symlinks, arbitrary text/config exports and new destinations
+are refused. Publish only approved deliverables; do not chmod an accepted
+private master or bypass an access denial. Keep the published file unchanged
+until known delivery/readback and consumer closure, then its owner removes an
+unneeded redundant export. The sender retains its authored original.
+
+The command reports MESSAGE-ID and DISCORD_QUEUED. This is not a posted claim.
+Check the same original ID with:
+
+```bash
+dev-msg-status MESSAGE_UUID --json
+```
+
+DISCORD_POSTED is a native posting acknowledgment. discord_attachment reports
+independent message/file readback, IDs, exact-byte or MP4 encoded-media identity,
+and any metadata qualification. No result claims human reading. An attempted or
+ambiguous post is held across connector restarts. Never create another key or
+retry to work around a held delivery. A repeated identical key returns its
+original receipt without sending; changed file/hash/caption conflicts. Generic
+message retry refuses attachment receipts. A missing sender policy needs the
+infrastructure owner; covered files need no repeated per-file operator question.
+
+A durable LOCAL_REFUSED_NO_POST result is distinct from an ambiguous HTTP send.
+Only scoped communications maintenance may requeue that proven pre-HTTP refusal,
+using the same original message and envelope through coms-admin delivery retry.
+The ledger preserves the original refusal/recovery audit; no new key, identity
+or deleted history is used. Ordinary users do not resubmit held attachments.
+Profile read-only project binds use ProtectHome=tmpfs so required ancestors are
+traversable while all unbound home directories remain hidden.

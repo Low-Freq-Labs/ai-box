@@ -188,3 +188,25 @@ Each package contains a concise `SKILL.md` and matching `agents/openai.yaml`.
 The Discord-facing implementation contract is documented in
 `../discord-connector/README.md`. It uses one bot for the whole roster. The bot
 is not an agent and neither `freq-discord` nor Sonny appears in `agent-team`.
+
+## Standing reviewed outgoing media
+
+`dev-attach` sends one caller-owned public shared-project PNG/JPEG/WebP/GIF/MP4
+(up to10MiB) to the sender's existing dedicated operator conversation. It accepts
+an exact SHA256, caption and stable logical idempotency key; credentials remain
+inside the connector. The root-owned /etc/freq-ai-setup/discord-attachment-access.json policy defaults to
+no enabled senders and must be deliberately configured by the operator. Selected
+profile services need a read-only shared-project bind beneath ProtectHome; this
+is a site-specific drop-in, never a grant to agent homes or a portable enabled
+sender list. Symlinks, private ancestors, peer-owned files, writable peers, unsafe
+file types and content/hash races are refused before upload. Files are read into
+bounded memory; no media spool/download copy is created.
+
+Receipts bind the attachment path, size, type and hash to the original message.
+One POST is admitted durably; ambiguous attempts never replay after restart.
+Posting is committed before independent native message/attachment readback.
+Safe status includes native IDs and byte/encoded-MP4-media comparison without
+signed URLs, tokens or conversation bodies. Readback failure preserves posting
+and uncertainty. MP4 metadata normalization is qualified separately from encoded
+media identity. The source owner retains an unchanged public export until known
+readback/consumer closure, then removes redundant output under their own rules.

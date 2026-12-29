@@ -1,3 +1,48 @@
+# Installer qualification — ai-box-sync-20261228-attachments-r1
+
+Standing reviewed outgoing media now uses the normal-user dev-attach command,
+an exact content hash and the sender's existing dedicated profile. The Root-owned
+sender policy is disabled by default; site-specific senders, tokens, destinations
+and read-only service binds are excluded from this release. No new identity or
+credential handoff is added. One published caller-owned image or MP4 up to10MiB
+is supported. Private source paths, peer-owned files, symlinks/hardlinks, unsafe
+file types and changed hashes/metadata are refused. No media spool is written.
+
+One durable original envelope precedes one native POST. Ambiguous sends remain
+held through connector restart. Native posting is committed before independent
+message/attachment readback, so a failed GET never replays a POST. Safe receipt
+metadata exposes native IDs and exact byte or encoded MP4 payload identity;
+Discord metadata normalization and unavailable readback remain qualified.
+No signed attachment URLs, conversation bodies or credentials are returned by
+status. Generic message retry refuses attachments; stable keys bind file hashes.
+
+139 relevant infrastructure checks pass:69 existing connector/control/login/
+dedicated,44 core/inbound/outbound attachment,9 receipt and17 portable Discord
+setup/enrollment checks. New checks cover own-user publication, private/peer/
+symlink/FIFO/type/hash refusals, native multipart payload and original readback,
+unsafe CDN rejection, metadata-only MP4 changes, idempotent media binding and
+no replay after ambiguous POST or failed GET/restart. Initial normal sandbox
+root-directory listing refusal was repaired with O_PATH traversal, without
+relaxing the sandbox or reading private homes.
+
+Both selected actual owner users submitted their reviewed media through the
+installed command and native posting/readback passed. The image has exact-byte
+identity; the MP4 retains exact encoded media with Discord metadata changes.
+The first native mount refusal is preserved with its unchanged-namespace/code
+reachability reconciliation and scoped same-original recovery; no HTTP attempt
+was replayed blindly. New pre-HTTP refusals are separately durable, and only
+scoped maintenance may requeue that exact proven refusal. Generic uncertainty
+and posted outcomes remain unconditionally held. Two existing bot services and
+the bounded metadata broker recovered native readiness; agent panes and tokens
+were untouched. Four portable consistency checks also pass; the root-only case
+remains explicitly skipped under this normal caller.
+
+Actual owner-user delivery, connected readiness and persistent site-policy
+acceptance are separately retained infrastructure evidence.
+Synthetic fixtures do not establish human reading, artistic acceptance, clean
+installation or reboot recovery. No full live installer, agent-pane restart,
+credential change or paused creative-project resumption is performed.
+
 # Installer qualification — ai-box-sync-20261221-discord-r4
 
 Only the standalone control profile exposes agents/start/stop slash commands.

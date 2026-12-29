@@ -21,6 +21,8 @@ from discord import app_commands
 from datetime import datetime, timezone
 from freq_discord_bot import FreqDiscordClient
 from freq_groups import load_groups
+import attachments as media_delivery
+from urllib.parse import urlparse
 from freq_discord_core import ConnectorConfig, ConnectorError, color_for
 
 NAME = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
@@ -69,15 +71,20 @@ def read_record(path, agents):
     if len(raw) > LIMIT:
         raise ValueError('oversize record')
     record = json.loads(raw)
-    if not isinstance(record, dict) or set(record) != {'schema', 'sender', 'title', 'message'}:
+    if not isinstance(record, dict) or set(record) not in ({'schema', 'sender', 'title', 'message'},
+            {'schema', 'sender', 'title', 'message', 'attachments'}):
         raise ValueError('invalid schema')
-    if type(record['schema']) is not int or record['schema'] != 1:
+    if type(record['schema']) is not int or record['schema'] not in (1, 2):
         raise ValueError('invalid schema version')
     if any(not isinstance(record[k], str) or not record[k].strip() for k in ('sender', 'title', 'message')):
         raise ValueError('invalid fields')
     sender = record['sender']
     if sender not in agents or sender != match[1] or pwd.getpwuid(meta.st_uid).pw_name != sender:
         raise ValueError('sender ownership mismatch')
+    if record['schema']==2:
+        media_delivery.validate_record(record)
+    elif 'attachments' in record:
+        raise ValueError('Attachments require schema2')
     return record, meta, hashlib.sha256(raw).hexdigest()
 
 
@@ -117,6 +124,7 @@ class Connector(FreqDiscordClient):
         self.db.execute('CREATE TABLE IF NOT EXISTS delivery_receipts (name TEXT PRIMARY KEY, remote_id TEXT, boundary TEXT, updated_at TEXT)')
         self.db.execute('PRAGMA synchronous=FULL')
         self.db.execute('CREATE TABLE IF NOT EXISTS inbound_receipts (application_id TEXT, message_id TEXT, status TEXT, PRIMARY KEY(application_id,message_id))')
+        self.db.execute('CREATE TABLE IF NOT EXISTS attachment_receipts (name TEXT PRIMARY KEY, safe_json TEXT)')
         self.db.commit()
         self.seen = set()
         self.rejected = set()
@@ -502,7 +510,20 @@ class Connector(FreqDiscordClient):
         embed.description = record['message'] if len(record['message']) <= 4096 else 'Full reply attached.'
         payload = {'embeds': [embed.to_dict()], 'allowed_mentions': {'parse': [], 'replied_user': False}}
         kwargs = {'json': payload}
-        if len(record['message']) > 4096:
+        if record.get('schema') == 2:
+            if self.bound_agent != sender:
+                raise ValueError('Media require the sender’s existing dedicated profile')
+            media = record['attachments'][0]
+            try:
+                data = media_delivery.load_media(record)
+            except (OSError, ValueError) as error:
+                raise media_delivery.LocalMediaRefusal(str(error)) from error
+            payload['attachments'] = [{'id': 0, 'filename': media['filename']}]
+            form = aiohttp.FormData()
+            form.add_field('payload_json', json.dumps(payload))
+            form.add_field('files[0]', data, filename=media['filename'], content_type=media['content_type'])
+            kwargs = {'data': form}
+        elif len(record['message']) > 4096:
             form = aiohttp.FormData()
             form.add_field('payload_json', json.dumps(payload))
             form.add_field('files[0]', record['message'].encode(),
@@ -520,6 +541,52 @@ class Connector(FreqDiscordClient):
                     raise RuntimeError('Discord omitted the message receipt')
                 return str(receipt['id'])
 
+    async def verify_attachment(self, record, remote_id):
+        """Independent native message and bounded original attachment readback, no POST."""
+        expected = record['attachments'][0]
+        original = media_delivery.load_media(record)
+        endpoint = f"https://discord.com/api/v10/channels/{self.site['channel_id']}/messages/{remote_id}"
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=45)) as session:
+            async with session.get(endpoint, headers={'Authorization': f'Bot {self.token}'}) as response:
+                if response.status != 200:
+                    raise ValueError('Native message readback unavailable')
+                message = await response.json()
+            items = message.get('attachments', [])
+            if (str(message.get('id')) != remote_id or str(message.get('channel_id')) != str(self.site['channel_id'])
+                    or str(message.get('author', {}).get('id')) != str(self.site['application_id'])
+                    or len(items) != 1 or items[0].get('filename') != expected['filename']
+                    or items[0].get('size') != expected['bytes']
+                    or len(message.get('embeds', [])) != 1
+                    or message['embeds'][0].get('description') != record['message']
+                    or message['embeds'][0].get('title') != f"[{record['title']}]"):
+                raise ValueError('Native message/attachment identity differs')
+            url = items[0].get('url', '')
+            parsed = urlparse(url)
+            if parsed.scheme != 'https' or parsed.hostname not in ('cdn.discordapp.com', 'media.discordapp.net'):
+                raise ValueError('Unrecognized native attachment host')
+            async with session.get(url, headers={'User-Agent': 'AI-Box-Attachment-Verification/1.0'}, allow_redirects=False) as response:
+                if response.status != 200:
+                    raise ValueError('Native attachment download unavailable')
+                chunks, count = [], 0
+                async for chunk in response.content.iter_chunked(65536):
+                    count += len(chunk)
+                    if count > media_delivery.MAX_BYTES:
+                        raise ValueError('Native attachment exceeds bound')
+                    chunks.append(chunk)
+                served = b''.join(chunks)
+        digest = hashlib.sha256(served).hexdigest()
+        exact = len(served) == expected['bytes'] and digest == expected['sha256']
+        media_equal = exact
+        if not exact and expected['content_type'] == 'video/mp4':
+            media_equal = media_delivery.mp4_payload(original) == media_delivery.mp4_payload(served)
+        return {'status': 'READBACK_VERIFIED' if exact else 'MEDIA_PAYLOAD_VERIFIED_METADATA_CHANGED' if media_equal else 'READBACK_DIFFERENT',
+                'message_id': remote_id, 'attachment_id': str(items[0]['id']),
+                'filename': expected['filename'], 'bytes': len(served),
+                'source_sha256': expected['sha256'], 'served_sha256': digest,
+                'byte_identity': exact, 'encoded_media_identity': media_equal,
+                'message_readback_http': 200, 'attachment_readback_http': 200,
+                'post_attempts': 1, 'human_read_claimed': False}
+
     async def deliver(self, path):
         if self.control_only:
             raise ValueError('Control-only profiles never read agent outboxes')
@@ -528,21 +595,42 @@ class Connector(FreqDiscordClient):
             raise ValueError('Outbox sender does not belong to this bot')
         previous = self.db.execute('SELECT digest,status FROM deliveries WHERE name=?', (path.name,)).fetchone()
         if previous:
-            if previous != (digest, 'posted'):
+            if previous[0] != digest or previous[1] not in ('posted', 'retry-local-ready'):
                 return
-        else:
-            self.db.execute('INSERT INTO deliveries VALUES (?,?,?)', (path.name, digest, 'attempted'))
+        if not previous or previous[1] == 'retry-local-ready':
+            self.db.execute('INSERT OR REPLACE INTO deliveries VALUES (?,?,?)', (path.name, digest, 'attempted'))
             self.db.commit()
             # 'attempted' stays held after ambiguous HTTP/ACK failure, including
             # a successful remote post followed by local disk exhaustion.
             self.db.execute('INSERT OR REPLACE INTO delivery_receipts VALUES (?,?,?,?)',
                             (path.name, None, 'BEFORE_REMOTE_POST', datetime.now(timezone.utc).isoformat()))
             self.db.commit()
-            remote_id = await self.post_record(record)
+            try:
+                remote_id = await self.post_record(record)
+            except media_delivery.LocalMediaRefusal as error:
+                # This exception is constructed only before ClientSession/POST.
+                self.db.execute('UPDATE deliveries SET status=? WHERE name=?', ('local-refused', path.name))
+                self.db.execute('INSERT OR REPLACE INTO delivery_receipts VALUES (?,?,?,?)',
+                                (path.name, None, 'ATTACHMENT_LOCAL_REFUSED', datetime.now(timezone.utc).isoformat()))
+                self.db.execute('INSERT OR REPLACE INTO attachment_receipts VALUES (?,?)',
+                                (path.name, json.dumps({'status': 'LOCAL_REFUSED_NO_POST',
+                                 'error': str(error)[:300], 'post_attempts': 0, 'human_read_claimed': False})))
+                self.db.commit()
+                return
             self.db.execute('UPDATE deliveries SET status=? WHERE name=?', ('posted', path.name))
             self.db.execute('INSERT OR REPLACE INTO delivery_receipts VALUES (?,?,?,?)',
                             (path.name, remote_id, 'REMOTE_ID_RECORDED', datetime.now(timezone.utc).isoformat()))
             self.db.commit()
+            if record.get('schema') == 2:
+                try:
+                    proof = await self.verify_attachment(record, remote_id)
+                except Exception as error:
+                    proof = {'status': 'POSTED_READBACK_UNAVAILABLE', 'message_id': remote_id,
+                             'error_type': type(error).__name__, 'post_attempts': 1,
+                             'human_read_claimed': False}
+                self.db.execute('INSERT OR REPLACE INTO attachment_receipts VALUES (?,?)',
+                                (path.name, json.dumps(proof, sort_keys=True)))
+                self.db.commit()
         current = path.lstat()
         if (current.st_dev, current.st_ino, current.st_mtime_ns, current.st_size) != (meta.st_dev, meta.st_ino, meta.st_mtime_ns, meta.st_size):
             raise ValueError('outbox record changed during delivery')
@@ -560,7 +648,7 @@ class Connector(FreqDiscordClient):
                         continue
                 if path.name in self.rejected:
                     continue
-                if self.db.execute("SELECT 1 FROM deliveries WHERE name=?",(path.name,)).fetchone():
+                if self.db.execute("SELECT 1 FROM deliveries WHERE name=? AND status!='retry-local-ready'",(path.name,)).fetchone():
                     continue
                 try:
                     await self.deliver(path)

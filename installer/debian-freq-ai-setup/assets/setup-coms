@@ -98,7 +98,7 @@ is_at_or_below "$coms_root" /var/lib/freq-agents/coms || \
     fail 'message root must be /var/lib/freq-agents/coms or one of its descendants'
 getent group "$agent_group" >/dev/null || fail "required group does not exist: $agent_group"
 
-commands=(dev-msg dev-read dev-inbox dev-drain agent-team)
+commands=(dev-msg dev-attach dev-read dev-inbox dev-drain agent-team)
 skills=(dev-msg dev-msg-status dev-inbox dev-read dev-drain agent-team)
 for source_file in "$source_dir/lib/freq_coms_receipts.py" "$source_dir/bin/dev-msg-status"; do
     [[ -f $source_file && ! -L $source_file && -r $source_file ]] || fail "missing or unsafe source: $source_file"

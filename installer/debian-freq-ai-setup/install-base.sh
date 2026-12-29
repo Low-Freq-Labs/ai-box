@@ -97,12 +97,14 @@ readonly master_public_key
     && -f $assets/setup-discord \
     && -f $assets/host-admin/install.py && -f $assets/host-admin/broker.py \
     && -f $assets/host-admin/client.py && -f $assets/host-admin/network_file.py \
+    && -f $assets/discord-connector/attachments.py \
     && -f $assets/discord-connector/connector.py \
     && -f $assets/discord-connector/freq_discord_core.py \
     && -f $assets/discord-connector/freq_discord_bot.py \
     && -f $assets/discord-connector/freq-discord.service \
     && -f $assets/discord-connector/freq-discord@.service \
     && -f $assets/claude-statusline \
+    && -f $coms_assets/bin/dev-attach \
     && -f $coms_assets/bin/dev-msg \
     && -f $coms_assets/bin/dev-read \
     && -f $coms_assets/bin/dev-inbox \
@@ -339,7 +341,7 @@ done
 install -o root -g root -m 0644 "$assets/freq-maintenance.conf" /etc/tmpfiles.d/freq-maintenance.conf
 systemd-tmpfiles --create /etc/tmpfiles.d/freq-maintenance.conf
 install -d -o root -g root -m 0755 /opt/freq-agents/discord-connector
-for discord_file in connector.py freq-discord.service freq-discord@.service freq_discord_core.py freq_discord_bot.py freq_groups.py requirements.txt agent_control.py freq-agent-control.socket freq-agent-control.service; do
+for discord_file in attachments.py connector.py freq-discord.service freq-discord@.service freq_discord_core.py freq_discord_bot.py freq_groups.py requirements.txt agent_control.py freq-agent-control.socket freq-agent-control.service; do
     install -o root -g root -m 0644 "$assets/discord-connector/$discord_file" "/opt/freq-agents/discord-connector/$discord_file"
 done
 install -d -o root -g root -m 0755 /usr/local/share/freq-ai-setup/devtools/packages
@@ -393,7 +395,7 @@ install -d -o root -g root -m 0755 /opt/freq-agents/coms-system/lib
 install -o root -g root -m 0644 "$coms_assets/lib/freq_coms_receipts.py" /opt/freq-agents/coms-system/lib/freq_coms_receipts.py
 install -o root -g root -m 0644 "$coms_assets/README.md" \
     /opt/freq-agents/coms-system/README.md
-for command in dev-msg dev-msg-status dev-read dev-inbox dev-drain agent-team; do
+for command in dev-msg dev-attach dev-msg-status dev-read dev-inbox dev-drain agent-team; do
     install -o root -g root -m 0755 "$coms_assets/bin/$command" \
         "/opt/freq-agents/coms-system/bin/$command"
 done

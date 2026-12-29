@@ -82,13 +82,15 @@ def public(value):
     return {k:value[k] for k in fields if k in value}
 
 
-def begin(recipient,title,key,body):
+def begin(recipient,title,key,body,attachments=None):
     if not re.fullmatch('[a-z][a-z0-9_-]{0,63}',recipient): raise ValueError('Invalid recipient')
     if len(body.encode())>LIMIT or not body.strip(): raise ValueError('Message body is empty or oversized')
     if key and not re.fullmatch('[a-zA-Z0-9._:-]{1,128}',key): raise ValueError('Invalid idempotency key')
     ident=str(uuid.uuid5(uuid.NAMESPACE_URL,'freq-coms:'+actor()+':'+key)) if key else str(uuid.uuid4())
     print('MESSAGE-ID: '+ident,file=sys.stderr)
     envelope_hash=hashlib.sha256(json.dumps([actor(),recipient,title,body],ensure_ascii=False).encode()).hexdigest()
+    if attachments is not None:
+        envelope_hash=hashlib.sha256(json.dumps([envelope_hash,attachments],sort_keys=True).encode()).hexdigest()
     folder=directory(True)
     lock=os.open(folder/'.lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
     try:
@@ -106,6 +108,7 @@ def begin(recipient,title,key,body):
                'body_sha256':hashlib.sha256(body.encode()).hexdigest(),'envelope_sha256':envelope_hash,
                'idempotency_key':key,'revision':1,'created_at':time.time(),'updated_at':time.time(),
                'state':'NOT_STORED','boundary':'ENVELOPE_DURABLE','filename':None}
+        if attachments is not None: value['attachments']=attachments
         write(path,value)
         return ident,True,value
     finally: os.close(lock)
@@ -137,6 +140,10 @@ def publish(ident,temp,target,discord=False):
         meta=os.fstat(stream.fileno())
         if not stat.S_ISREG(meta.st_mode) or meta.st_size>LIMIT*2: raise ValueError('Invalid staged message')
         data=stream.read(LIMIT*2+1)
+        if discord:
+            envelope=json.loads(data)
+            if envelope.get('attachments')!=value.get('attachments'):
+                raise ValueError('Attachment identity differs from durable envelope')
         content=json.loads(data)['message'].encode() if discord else data
         if len(content)!=value['body_bytes'] or hashlib.sha256(content).hexdigest()!=value['body_sha256']:
             raise ValueError('Staged body length/checksum mismatch')
@@ -154,6 +161,7 @@ def retry(ident,expected_revision):
     try:
         fcntl.flock(lock,fcntl.LOCK_EX)
         value=read(path)
+        if 'attachments' in value: raise ValueError('Attachment sends require original-effect reconciliation, never generic retry')
         if value['revision']!=expected_revision: raise ValueError('Stale message revision')
         if not value.get('title'): raise ValueError('Titleless service/Discord ingress retry requires its original transport authority')
         if value['state'] not in ('NOT_STORED','NOTIFICATION_PENDING','DURABLY_STORED'):

@@ -43,7 +43,7 @@ def atomic(path, data, mode, gid=0):
 
 
 def prepare():
-    for required in ('connector.py', 'freq-discord.service', 'freq-discord@.service', 'freq_discord_core.py', 'freq_discord_bot.py',
+    for required in ('attachments.py', 'connector.py', 'freq-discord.service', 'freq-discord@.service', 'freq_discord_core.py', 'freq_discord_bot.py',
                      'agent_control.py', 'freq_groups.py', 'freq-agent-control.socket', 'freq-agent-control.service'):
         if not (ROOT / 'discord-connector' / required).is_file():
             raise RuntimeError('Discord connector source missing; run freq-ai-setup first')
